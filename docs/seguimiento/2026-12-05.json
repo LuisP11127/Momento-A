@@ -1,0 +1,117 @@
+{
+ "fecha": "2026-12-05",
+ "monedas": [
+  {
+   "mercado": "spot",
+   "simbolo": "PAXGUSDT",
+   "base": "PAXG",
+   "quote": "USDT",
+   "precio": 3774.41,
+   "hora": "2026-12-06T22:37:05.309Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 58,
+    "minimo_mas_alto": 4.19,
+    "long_short": 2.2573,
+    "acumulacion": 0,
+    "flujo_tendencia": -2.151
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0003,
+    "compras_1": 477326,
+    "ventas_1": 837213,
+    "compras_2": 889284,
+    "ventas_2": 876191,
+    "muro_compra": 371100,
+    "muro_compra_dist": -1.675,
+    "muro_venta": 79302,
+    "muro_venta_dist": 3.014
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "XAUTUSDT",
+   "base": "XAUT",
+   "quote": "USDT",
+   "precio": 3770.23,
+   "hora": "2026-12-06T22:37:05.309Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 42,
+    "minimo_mas_alto": 4.2,
+    "long_short": 1.1801,
+    "acumulacion": 0,
+    "flujo_tendencia": 2.753
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0003,
+    "compras_1": 2001185,
+    "ventas_1": 1520755,
+    "compras_2": 2042978,
+    "ventas_2": 1679234,
+    "compras_5": 2187309,
+    "ventas_5": 2249356,
+    "muro_compra": 500000,
+    "muro_compra_dist": -0.909,
+    "muro_venta": 500000,
+    "muro_venta_dist": 0.911
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "PAXGUSDT",
+   "base": "PAXG",
+   "quote": "USDT",
+   "precio": 3772.23,
+   "hora": "2026-12-06T22:37:05.309Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 50,
+    "minimo_mas_alto": 4.18,
+    "long_short": 2.2573,
+    "acumulacion": 0,
+    "flujo_tendencia": -3.015
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0003,
+    "muro_compra": 219673,
+    "muro_compra_dist": -0.417,
+    "muro_venta": 1252039,
+    "muro_venta_dist": 0.577
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "XAUTUSDT",
+   "base": "XAUT",
+   "quote": "USDT",
+   "precio": 3769.71,
+   "hora": "2026-12-06T22:37:05.309Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 50,
+    "minimo_mas_alto": 4.19,
+    "long_short": 1.1801,
+    "acumulacion": 0,
+    "flujo_tendencia": -7.104
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0003,
+    "compras_1": 2520108,
+    "ventas_1": 1666149,
+    "muro_compra": 500003,
+    "muro_compra_dist": -0.887,
+    "muro_venta": 500002,
+    "muro_venta_dist": 0.84
+   }
+  }
+ ]
+}
