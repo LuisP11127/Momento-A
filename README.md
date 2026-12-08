@@ -189,7 +189,7 @@ navegador y lo sube todo al conectar una clave nueva.
 | **Scanner** | Pasa los tests y hace un escaneo real desde los servidores de GitHub. Resultado en el resumen de la ejecución e informe con los gráficos (`.html`, `.json`, `.csv`) en **Artifacts → momento-a**. | A mano en **Actions → Scanner → Run workflow** (con los filtros como opciones), y en cada pull request y cada cambio en `main`. |
 | **Web** | Publica la web en GitHub Pages con la lista de acciones tokenizadas al día y el seguimiento guardado en el repositorio. | En cada cambio en `main`, una vez al día y a mano. |
 | **Indicador** | Prueba el índice de giro con el historial del seguimiento (ver abajo). Informe en el resumen de la ejecución y datos de cada moneda en **Artifacts → indicador**. | Cada lunes y a mano en **Actions → Indicador → Run workflow**. |
-| **Escaneo diario** | Escanea con los filtros de la web y guarda las monedas en el seguimiento, como la web (ver abajo). Después vuelve a publicar la web. | Cada día a las 16:00 UTC (lo lanza el Worker de Cloudflare reloj-momento-a) y a mano en **Actions → Escaneo diario → Run workflow**. |
+| **Escaneo diario** | Escanea con los filtros de `escaneo-diario.json` y guarda las monedas en el seguimiento, como la web (ver abajo). Después vuelve a publicar la web. | Cada día a las 16:00 UTC (lo lanza el Worker de Cloudflare reloj-momento-b) y a mano en **Actions → Escaneo diario → Run workflow**. |
 
 Para que **Web** publique la página, GitHub Pages tiene que estar activado con
 **Settings → Pages → Build and deployment → Source: GitHub Actions**.
@@ -211,24 +211,36 @@ Lima) desde los servidores de GitHub y guarda las monedas que cumplen los filtro
 - si ese día ya la habías guardado tú, se queda la tuya (su primer precio del día); si guardas a la
   vez desde la web, se juntan las dos.
 
-**Usa los filtros que tengas puestos en la web**, con su mercado y sus velas: con GitHub conectado,
-la web los guarda en `docs/filtros.json` al abrirla y unos segundos después de cambiarlos, y el
-escaneo diario los lee de ahí. Debajo de los filtros, la web dice si el escaneo diario los usará
-(«guardados en GitHub a las…»), si ese navegador no está conectado a GitHub o si GitHub los rechazó.
-Cada navegador o dispositivo se conecta por separado (Seguimiento → **Guardar también en GitHub**).
-Si `docs/filtros.json` no está, usa los que hay al principio del workflow, en `env:`.
+**Filtros:** están en `escaneo-diario.json`, en la raíz del repositorio. Primero escanea con los
+**principales** y, si dan menos de `minimo_monedas` (10), vuelve a escanear con los de **respaldo** y
+guarda esos:
+
+| Filtro | Principal | Respaldo |
+|---|---|---|
+| Margen bajo la MA7 | 0 % | 0 % |
+| Máximo sobre la MA7 | 10 % | 10 % |
+| Volumen mínimo | 0 | 0 |
+| Exigir MA25 < MA99 | sí | no |
+| Incluir velas rojas | sí | no |
+| Vela cerrada | no | no |
+| Acumulación | velas entre ±5 % durante al menos 7 días | desactivada |
+
+Para cambiarlos, edita ese archivo en GitHub (lápiz → **Commit changes**). Los nombres son los de los
+filtros de la web: `tolerancia` (margen bajo la MA7), `max_encima`, `min_volumen`, `ma99` (exigir
+MA25 < MA99), `verde` (`false` = incluir velas rojas), `cerrada`, `acumulacion`, `acum_pct` y
+`acum_dias`. El resumen de cada ejecución dice qué filtros usó.
 
 **Quién lo lanza.** GitHub retrasa horas los workflows programados y a veces se salta días (entre
 el 25 de noviembre y el 7 de diciembre de 2026 arrancaron entre 2 y 21 horas tarde; el del 7 llegó
-el 8 a las 04:46 UTC, ya en la vela siguiente, y el día 6 se quedó sin escaneo). Por eso lo lanza el Worker de Cloudflare **reloj-momento-a** a las 16:00 UTC, como el
-reloj de Momento-B: pide a GitHub que ejecute el workflow ya, y GitHub lo arranca en segundos.
-Necesita el secreto `GITHUB_TOKEN` (una clave fine-grained de GitHub con acceso a Momento-A y el
-permiso **Actions: Read and write**). Al abrir la dirección del Worker se ve si la clave está
-puesta. El horario de GitHub queda de reserva: si un día el reloj no lo lanzó, escanea con
+el 8 a las 04:46 UTC, ya en la vela siguiente, y el día 6 se quedó sin escaneo). Por eso lo lanza el Worker de Cloudflare **reloj-momento-b** a las 16:00 UTC, el mismo que lanza
+el escaneo de Momento-B (el plan gratuito de Cloudflare solo permite 5 Cron Triggers): pide a GitHub
+que ejecute el workflow ya, y GitHub lo arranca en segundos. Usa el secreto `GITHUB_TOKEN`, una
+clave fine-grained de GitHub con acceso a Momento-B y Momento-A y el permiso **Actions: Read and
+write**. Su página (https://reloj-momento-b.marcaoficialf.workers.dev) dice si la clave está puesta
+y si da acceso a cada repositorio. El horario de GitHub queda de reserva: si un día el reloj no lo lanzó, escanea con
 retraso, pero solo si aún es la misma vela (antes de las 24:00 UTC).
 
-Desde la línea de comandos es `python -m momento_a ... --seguimiento docs/seguimiento`
-(con `--filtros-web docs/filtros.json` para usar los filtros de la web).
+Desde la línea de comandos es `python -m momento_a --escaneo-diario escaneo-diario.json --seguimiento docs/seguimiento`.
 
 ## Índice de giro (en pruebas)
 
