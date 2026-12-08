@@ -749,6 +749,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
     state.filters = readFilters();
     $("f-acum-box").classList.toggle("off", !state.filters.acumulacion);
     store.set("filtros", JSON.stringify(state.filters));
+    scheduleConfigPush();
     clearTimeout(filterTimer);  // mientras se escribe, se espera un instante para no redibujar en cada tecla
     filterTimer = setTimeout(() => { if (state.data) applyFilters(); }, 150);
   }
@@ -1893,6 +1894,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
       market: $("scan-market").value, interval: $("scan-interval").value, quote: "USDT", track: $("scan-track").checked,
     };
     store.set("scan", JSON.stringify(opts));
+    scheduleConfigPush();
     const keys = opts.market === "ambos" ? ["spot", "futures"] : [opts.market];
     const go = $("scan-go"), status = $("scan-status");
     scanController = new AbortController();
@@ -1949,6 +1951,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
     }
   } catch (err) { /* preferencias no válidas */ }
   writeFilterInputs(state.filters);
+  for (const id of ["scan-market", "scan-interval"]) $(id).addEventListener("change", scheduleConfigPush);
   for (const id of ["f-tol", "f-max", "f-vol", "f-noma99", "f-red", "f-closed", "f-acum", "f-acum-pct", "f-acum-n"]) {
     $(id).addEventListener("input", onFilterInput);
     $(id).addEventListener("change", onFilterInput);
@@ -2140,6 +2143,42 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
   const b64encode = (text) => { let bin = ""; for (const byte of new TextEncoder().encode(text)) bin += String.fromCharCode(byte); return btoa(bin); };
   const b64decode = (b64) => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), (ch) => ch.charCodeAt(0)));
   const dayFile = (cfg, fecha) => "/repos/" + encodeURIComponent(cfg.owner) + "/" + encodeURIComponent(cfg.repo) + "/contents/docs/seguimiento/" + fecha + ".json";
+  // ---------- filtros del escaneo diario ----------
+  // Los filtros, el mercado y las velas que tengas puestos se guardan también en GitHub (docs/filtros.json) unos
+  // segundos después de cambiarlos: el workflow «Escaneo diario» escanea con ellos.
+  const configFile = (cfg) => "/repos/" + encodeURIComponent(cfg.owner) + "/" + encodeURIComponent(cfg.repo) + "/contents/docs/filtros.json";
+  function scanConfig() {
+    const f = criteria();
+    return { mercado: $("scan-market").value, intervalo: $("scan-interval").value, tolerancia: f.tolerancia,
+      max_encima: f.max_encima ?? null, min_volumen: f.min_volumen || 0, ma99: !!f.ma99, verde: !!f.verde, cerrada: !!f.cerrada,
+      acumulacion: !!f.acumulacion, acum_pct: f.acum_pct, acum_dias: f.acum_dias };
+  }
+  async function pushConfig() {
+    const cfg = ghConfig();
+    if (!cfg) return;
+    const text = JSON.stringify(scanConfig(), null, 1) + "\n";
+    const path = configFile(cfg);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const current = await gh(cfg, "GET", path + "?ref=" + encodeURIComponent(cfg.branch));
+      try { if (current && current.content && b64decode(current.content) === text) return; } catch (err) { /* se reescribe */ }
+      const body = { message: "Filtros del escaneo diario", content: b64encode(text), branch: cfg.branch };
+      if (current) body.sha = current.sha;
+      try {
+        await gh(cfg, "PUT", path, body);
+        return;
+      } catch (err) {
+        if (err.status !== 409 && err.status !== 422) throw err;
+      }
+    }
+  }
+  let configTimer = null;
+  function scheduleConfigPush() {
+    clearTimeout(configTimer);
+    configTimer = ghConfig() ? setTimeout(() => { configTimer = null; pushConfig().catch(() => { /* se reintenta al cambiar */ }); }, 4000) : null;
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && configTimer) { clearTimeout(configTimer); configTimer = null; pushConfig().catch(() => {}); }
+  });
   async function pushDay(cfg, day) {
     const path = dayFile(cfg, day.fecha);
     for (let attempt = 0; attempt < 3; attempt++) {
@@ -2642,6 +2681,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
       track.syncError = "";
       renderSync();
       await syncPending();  // sube lo que estaba guardado solo en este navegador
+      pushConfig().catch(() => { /* se reintenta al cambiar los filtros */ });
     } catch (err) {
       msg.textContent = "No se pudo conectar: " + err.message + ".";
     }

@@ -6,7 +6,7 @@ on:
   pull_request:
   push:
     branches: [main]
-    paths-ignore: ["docs/seguimiento/**"]  # los guardados del seguimiento no cambian el código
+    paths-ignore: ["docs/seguimiento/**", "docs/filtros.json"]  # los guardados del seguimiento no cambian el código
   workflow_dispatch:
     inputs:
       mercado:

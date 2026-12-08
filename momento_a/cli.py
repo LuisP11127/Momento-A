@@ -63,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="guardar un informe en Markdown (lo usa el resumen de GitHub Actions)")
     p.add_argument("--html", metavar="FICHERO",
                    help="crear el informe con los gráficos interactivos de los pares encontrados")
+    p.add_argument("--filtros-web", metavar="ARCHIVO",
+                   help="usar el mercado, las velas y los filtros que guardó la web en ARCHIVO (docs/filtros.json); "
+                        "si no existe o no se puede leer, se usan las demás opciones")
     p.add_argument("--seguimiento", metavar="CARPETA",
                    help="guardar las monedas encontradas en el seguimiento de CARPETA (AAAA-MM-DD.json), "
                         "con su índice de giro y su libro de órdenes, como la web al escanear")
@@ -212,8 +215,36 @@ def progress_printer(what: str):
     return report
 
 
+WEB_MARKETS = {"ambos": "ambos", "spot": "spot", "futures": "futuros"}
+
+
+def apply_web_filters(args: argparse.Namespace, path: str) -> str:
+    """Pone en ``args`` el mercado, las velas y los filtros que guardó la web. Devuelve qué se usó."""
+    try:
+        conf = json.loads(Path(path).read_text(encoding="utf-8"))
+        number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
+        market = WEB_MARKETS.get(conf.get("mercado"))
+        interval = conf.get("intervalo")
+        tolerance = number(conf.get("tolerancia"))
+        if market is None or interval not in INTERVALS or tolerance is None:
+            raise ValueError("faltan el mercado, las velas o el margen bajo la MA7")
+    except (OSError, ValueError, AttributeError) as exc:
+        return f"no se pudieron leer los filtros de la web ({path}: {exc}); se usan los del workflow"
+    args.mercado, args.intervalo, args.tolerancia = market, interval, tolerance
+    args.max_encima = number(conf.get("max_encima"))
+    args.volumen_min = number(conf.get("min_volumen")) or 0.0
+    args.sin_ma99 = not conf.get("ma99", True)
+    args.permitir_roja = not conf.get("verde", True)
+    args.vela_cerrada = bool(conf.get("cerrada", False))
+    pct, days = number(conf.get("acum_pct")), number(conf.get("acum_dias"))
+    args.acumulacion = pct if conf.get("acumulacion") and pct is not None else None
+    args.acum_dias = int(days) if days else 5
+    return f"filtros de la web ({path})"
+
+
 def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] = None) -> int:
     args = build_parser().parse_args(argv)
+    origin = apply_web_filters(args, args.filtros_web) if args.filtros_web else ""
     criteria = Criteria(
         interval=args.intervalo,
         tolerance_pct=args.tolerancia,
@@ -253,7 +284,7 @@ def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] =
     summary = [
         f"Velas {tf_label(args.intervalo)} · {candle} · {started:%Y-%m-%d %H:%M} UTC · "
         f"{len(result.instruments)} pares ({per_market})",
-        f"Criterios: {describe(criteria)}",
+        f"Criterios: {describe(criteria)}" + (f" · {origin}" if origin else ""),
         f"Coincidencias: {len(signals)}",
     ]
     for market, blocked in getattr(client, "fallbacks_used", {}).items():
