@@ -162,6 +162,10 @@ class GitHub:
         self.commits.append((path, data["message"]))
         return route.fulfill(status=201, headers=headers, body=json.dumps({"content": {"sha": f"sha{len(self.commits)}"}}))
 
+    def tracking_commits(self) -> list:
+        """Commits del seguimiento (sin los de los filtros del escaneo diario)."""
+        return [c for c in self.commits if c[0].startswith("docs/seguimiento/")]
+
     def day(self, fecha: str) -> dict:
         return json.loads(self.files[f"docs/seguimiento/{fecha}.json"])
 
@@ -277,10 +281,10 @@ def test_saving_to_github_after_a_scan_does_not_freeze_and_skips_empty_commits(o
     expected = candle_day(now_ms())
     page.wait_for_function("() => /y en GitHub/.test(document.getElementById('scan-status').textContent)", timeout=15_000)
     assert f"«Seguimiento {expected.day} de" in page.text_content("#scan-status")
-    assert [m for _, m in github.commits] == [f"Seguimiento {expected.isoformat()} (2 monedas)"]
+    assert [m for _, m in github.tracking_commits()] == [f"Seguimiento {expected.isoformat()} (2 monedas)"]
     scan(page)  # mismo resultado: no hay nada nuevo que subir
     page.wait_for_function("() => /y en GitHub/.test(document.getElementById('scan-status').textContent)", timeout=15_000)
-    assert len(github.commits) == 1
+    assert len(github.tracking_commits()) == 1
     assert page.errors == []
 
 
@@ -296,9 +300,9 @@ def test_stars_pin_coins_first_in_tracking_and_sync_to_github(open_page):
     page.keyboard.press("Enter")  # la estrella no abre el gráfico
     page.keyboard.press("Enter")
     assert star.get_attribute("aria-pressed") == "true" and page.is_hidden("#viewer")
-    assert len(github.commits) == 1  # las estrellas se suben unos segundos después del último cambio, juntas
+    assert len(github.tracking_commits()) == 1  # las estrellas se suben unos segundos después del último cambio, juntas
     page.wait_for_timeout(5000)
-    assert github.commits[-1][1].endswith("(3 monedas, 1 con estrella)")
+    assert github.tracking_commits()[-1][1].endswith("(3 monedas, 1 con estrella)")
     fecha = candle_day(now_ms()).isoformat()
     starred = [c["simbolo"] for c in github.day(fecha)["monedas"] if c.get("estrella")]
     assert starred == ["FAUSDT"]
@@ -686,15 +690,28 @@ def test_filters_are_saved_to_github_for_the_daily_scan(open_page):
     page.fill("#f-max", "10")
     page.fill("#f-tol", "0")
     page.uncheck("#f-acum")
+    expected = {"mercado": "futures", "intervalo": "1d", "tolerancia": 0, "max_encima": 10, "min_volumen": 0,
+                "ma99": True, "verde": False, "cerrada": False, "acumulacion": False, "acum_pct": 4, "acum_dias": 5}
+    assert "guardando" in page.text_content("#f-daily")
     for _ in range(80):
-        if "docs/filtros.json" in github.files:
+        if json.loads(github.files.get("docs/filtros.json", "{}")) == expected:
             break
         page.wait_for_timeout(100)
-    conf = json.loads(github.files["docs/filtros.json"])
-    assert conf == {"mercado": "futures", "intervalo": "1d", "tolerancia": 0, "max_encima": 10, "min_volumen": 0,
-                    "ma99": True, "verde": False, "cerrada": False, "acumulacion": False, "acum_pct": 4, "acum_dias": 5}
+    assert json.loads(github.files["docs/filtros.json"]) == expected
+    page.wait_for_function("() => /usará estos filtros/.test(document.getElementById('f-daily').textContent)")
     commits = len(github.commits)
     page.fill("#f-tol", "0")  # sin cambios: no hace otro commit
     page.wait_for_timeout(4800)
     assert len(github.commits) == commits
+    assert page.errors == []
+
+
+def test_filters_note_says_when_github_is_not_connected(open_page):
+    """Sin GitHub conectado, la barra de filtros avisa de que el escaneo diario no usará estos filtros."""
+    page = open_page(Binance(spot={"SAUSDT": "match"}, futures={}))
+    page.uncheck("#scan-track")
+    scan(page)
+    assert "no está conectado a GitHub" in page.text_content("#f-daily")
+    page.fill("#f-tol", "1")
+    assert "no está conectado a GitHub" in page.text_content("#f-daily")
     assert page.errors == []
