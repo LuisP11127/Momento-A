@@ -161,6 +161,8 @@ body.tracking .scan-only { display: none !important; }
 .filters input[type="number"] { width: 8rem; max-width: 100%; padding: 7px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; color: var(--fg); font-family: var(--font-mono); }
 .filters input.short { width: 7.5rem; }
 .filters-note { font-size: 12.5px; color: var(--muted); }
+.filters-note.daily { flex-basis: 100%; }
+.filters-note.daily.error { color: var(--down); }
 .filters .acum { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 13px; color: var(--muted); }
 .filters .acum b { font-weight: 600; color: var(--fg); }
 .filters input.tiny { width: 4.5rem; }
@@ -346,6 +348,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
     </span>
     <button class="btn small" id="f-reset" type="button">Restablecer</button>
     <span class="filters-note" id="f-note"></span>
+    <span class="filters-note daily" id="f-daily" aria-live="polite"></span>
   </div>
 
   <div class="toolbar scan-only" id="toolbar">
@@ -2153,31 +2156,49 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
       max_encima: f.max_encima ?? null, min_volumen: f.min_volumen || 0, ma99: !!f.ma99, verde: !!f.verde, cerrada: !!f.cerrada,
       acumulacion: !!f.acumulacion, acum_pct: f.acum_pct, acum_dias: f.acum_dias };
   }
+  // Debajo de los filtros se dice si el escaneo diario usará estos filtros (y por qué no, si no puede).
+  function showDailyNote(text, isError) {
+    const el = $("f-daily");
+    el.textContent = text;
+    el.classList.toggle("error", !!isError);
+  }
   async function pushConfig() {
     const cfg = ghConfig();
-    if (!cfg) return;
+    if (!cfg) {
+      showDailyNote("Escaneo diario: este navegador no está conectado a GitHub, así que no usará estos filtros. Conéctalo en Seguimiento → «Guardar también en GitHub».", true);
+      return;
+    }
     const text = JSON.stringify(scanConfig(), null, 1) + "\n";
     const path = configFile(cfg);
-    for (let attempt = 0; attempt < 3; attempt++) {
-      const current = await gh(cfg, "GET", path + "?ref=" + encodeURIComponent(cfg.branch));
-      try { if (current && current.content && b64decode(current.content) === text) return; } catch (err) { /* se reescribe */ }
-      const body = { message: "Filtros del escaneo diario", content: b64encode(text), branch: cfg.branch };
-      if (current) body.sha = current.sha;
-      try {
-        await gh(cfg, "PUT", path, body);
-        return;
-      } catch (err) {
-        if (err.status !== 409 && err.status !== 422) throw err;
+    const saved = () => showDailyNote("Escaneo diario: usará estos filtros (guardados en GitHub a las " + timeOf(new Date().toISOString()) + ").");
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const current = await gh(cfg, "GET", path + "?ref=" + encodeURIComponent(cfg.branch));
+        try { if (current && current.content && b64decode(current.content) === text) { saved(); return; } } catch (err) { /* se reescribe */ }
+        const body = { message: "Filtros del escaneo diario", content: b64encode(text), branch: cfg.branch };
+        if (current) body.sha = current.sha;
+        try {
+          await gh(cfg, "PUT", path, body);
+          saved();
+          return;
+        } catch (err) {
+          if (err.status !== 409 && err.status !== 422) throw err;
+        }
       }
+      throw new GhError(409, "otro dispositivo estaba guardando a la vez");
+    } catch (err) {
+      showDailyNote("Escaneo diario: no se pudieron guardar estos filtros en GitHub (" + err.message + "). Se reintenta al cambiarlos.", true);
     }
   }
   let configTimer = null;
   function scheduleConfigPush() {
     clearTimeout(configTimer);
-    configTimer = ghConfig() ? setTimeout(() => { configTimer = null; pushConfig().catch(() => { /* se reintenta al cambiar */ }); }, 4000) : null;
+    if (!ghConfig()) { pushConfig(); return; }  // solo avisa de que falta conectar GitHub
+    showDailyNote("Escaneo diario: guardando estos filtros en GitHub…");
+    configTimer = setTimeout(() => { configTimer = null; pushConfig(); }, 4000);
   }
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && configTimer) { clearTimeout(configTimer); configTimer = null; pushConfig().catch(() => {}); }
+    if (document.visibilityState === "hidden" && configTimer) { clearTimeout(configTimer); configTimer = null; pushConfig(); }
   });
   async function pushDay(cfg, day) {
     const path = dayFile(cfg, day.fecha);
@@ -2681,7 +2702,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
       track.syncError = "";
       renderSync();
       await syncPending();  // sube lo que estaba guardado solo en este navegador
-      pushConfig().catch(() => { /* se reintenta al cambiar los filtros */ });
+      pushConfig();
     } catch (err) {
       msg.textContent = "No se pudo conectar: " + err.message + ".";
     }
@@ -2715,6 +2736,7 @@ body.dragging .wrap { outline: 2px dashed var(--accent); outline-offset: -8px; }
 
   // ---------- arranque ----------
   migrateLocalDays();
+  pushConfig();  // al abrir la página, los filtros de este navegador pasan al escaneo diario (o se avisa de qué falta)
   { const n = new Date(); $("day-open").textContent = " (las " + timeOf(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate())).toISOString()) + " en tu hora)"; }
   state.sort = store.get("sort") || state.sort;
   setSize(store.get("size") || "l");

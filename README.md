@@ -212,8 +212,11 @@ Lima) desde los servidores de GitHub y guarda las monedas que cumplen los filtro
   vez desde la web, se juntan las dos.
 
 **Usa los filtros que tengas puestos en la web**, con su mercado y sus velas: con GitHub conectado,
-la web los guarda en `docs/filtros.json` unos segundos después de cambiarlos, y el escaneo diario
-los lee de ahí. Si ese archivo no está, usa los que hay al principio del workflow, en `env:`.
+la web los guarda en `docs/filtros.json` al abrirla y unos segundos después de cambiarlos, y el
+escaneo diario los lee de ahí. Debajo de los filtros, la web dice si el escaneo diario los usará
+(«guardados en GitHub a las…»), si ese navegador no está conectado a GitHub o si GitHub los rechazó.
+Cada navegador o dispositivo se conecta por separado (Seguimiento → **Guardar también en GitHub**).
+Si `docs/filtros.json` no está, usa los que hay al principio del workflow, en `env:`.
 
 **Quién lo lanza.** GitHub retrasa horas los workflows programados y a veces se salta días (entre
 el 25 de noviembre y el 7 de diciembre de 2026 arrancaron entre 2 y 21 horas tarde; el del 7 llegó

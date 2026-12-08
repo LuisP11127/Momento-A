@@ -13,18 +13,18 @@ on:
     - cron: "0 16 * * *"  # 16:00 UTC (11:00 en Lima)
   workflow_dispatch:
 
-# Los filtros: los que tengas puestos en la web (docs/filtros.json, la web los guarda al cambiarlos si está
-# conectada a GitHub). Si ese archivo no está, se usan estos.
+# Los filtros: los que tengas puestos en la web (docs/filtros.json, la web los guarda al abrirla y al cambiarlos si
+# está conectada a GitHub). Si ese archivo no está, se usan estos (los de la web del 8 de diciembre de 2026).
 env:
   MERCADO: ambos          # ambos, spot o futuros
   INTERVALO: 1d
-  TOLERANCIA: "0"         # margen bajo la MA7 (%)
+  TOLERANCIA: "2"         # margen bajo la MA7 (%)
   MAX_ENCIMA: "10"        # máximo sobre la MA7 (%); vacío = sin límite
   VOLUMEN_MIN: "0"        # volumen mínimo en 24 h (USDT)
   SIN_MA99: "false"       # true = no exigir MA25 < MA99
-  PERMITIR_ROJA: "true"   # true = incluir velas rojas
+  PERMITIR_ROJA: "false"  # true = incluir velas rojas
   VELA_CERRADA: "false"   # true = evaluar la última vela cerrada
-  ACUM_PCT: "5"           # acumulación: velas entre ± este % (vacío = sin filtro de acumulación)
+  ACUM_PCT: ""            # acumulación: velas entre ± este % (vacío = sin filtro de acumulación)
   ACUM_DIAS: "7"          # durante al menos estas velas seguidas
 
 permissions:
