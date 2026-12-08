@@ -685,7 +685,7 @@
    "simbolo": "SHIBUSDT",
    "base": "SHIB",
    "quote": "USDT",
-   "precio": 3.29e-06,
+   "precio": 0.00000329,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -960,7 +960,7 @@
    "simbolo": "SPELLUSDT",
    "base": "SPELL",
    "quote": "USDT",
-   "precio": 5.16e-05,
+   "precio": 0.0000516,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -991,7 +991,7 @@
    "simbolo": "BTTCUSDT",
    "base": "BTTC",
    "quote": "USDT",
-   "precio": 3.1e-07,
+   "precio": 3.1e-7,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -1051,7 +1051,7 @@
    "simbolo": "LUNCUSDT",
    "base": "LUNC",
    "quote": "USDT",
-   "precio": 3.921e-05,
+   "precio": 0.00003921,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -1205,7 +1205,7 @@
    "simbolo": "PEPEUSDT",
    "base": "PEPE",
    "quote": "USDT",
-   "precio": 3.59e-06,
+   "precio": 0.00000359,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -1266,7 +1266,7 @@
    "simbolo": "BONKUSDT",
    "base": "BONK",
    "quote": "USDT",
-   "precio": 1.93e-06,
+   "precio": 0.00000193,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -1420,7 +1420,7 @@
    "simbolo": "HMSTRUSDT",
    "base": "HMSTR",
    "quote": "USDT",
-   "precio": 9.74e-05,
+   "precio": 0.0000974,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -2596,7 +2596,7 @@
    "simbolo": "SPELLUSDT",
    "base": "SPELL",
    "quote": "USDT",
-   "precio": 5.15e-05,
+   "precio": 0.0000515,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -3367,7 +3367,7 @@
    "simbolo": "HMSTRUSDT",
    "base": "HMSTR",
    "quote": "USDT",
-   "precio": 9.74e-05,
+   "precio": 0.0000974,
    "hora": "2026-12-08T04:20:11.353Z",
    "intervalo": "1d",
    "giro": {
@@ -5404,6 +5404,778 @@
     "muro_compra_dist": -1,
     "muro_venta": 32016,
     "muro_venta_dist": 2.568
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "IOSTUSDT",
+   "base": "IOST",
+   "quote": "USDT",
+   "precio": 0.000515,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 55,
+    "minimo_mas_alto": -17.68,
+    "long_short": 1.3574,
+    "acumulacion": 0,
+    "flujo_tendencia": -6.441
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.1947,
+    "compras_1": 14255,
+    "ventas_1": 4340,
+    "compras_2": 16004,
+    "ventas_2": 7214,
+    "compras_5": 20760,
+    "ventas_5": 12011,
+    "muro_compra": 4639,
+    "muro_compra_dist": -0.487,
+    "muro_venta": 1842,
+    "muro_venta_dist": 1.85
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "ACMUSDT",
+   "base": "ACM",
+   "quote": "USDT",
+   "precio": 0.175,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 66,
+    "minimo_mas_alto": -15.08,
+    "acumulacion": 0,
+    "flujo_tendencia": -2.071
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.5731,
+    "compras_1": 2986,
+    "ventas_1": 5779,
+    "compras_2": 12615,
+    "ventas_2": 10961,
+    "compras_5": 21530,
+    "ventas_5": 18986,
+    "muro_compra": 9629,
+    "muro_compra_dist": -1.433,
+    "muro_venta": 5182,
+    "muro_venta_dist": 1.433
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "XECUSDT",
+   "base": "XEC",
+   "quote": "USDT",
+   "precio": 0.00000469,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 38,
+    "minimo_mas_alto": -19.66,
+    "acumulacion": 0,
+    "flujo_tendencia": 1.133
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.4264,
+    "compras_1": 14658,
+    "ventas_1": 10035,
+    "compras_2": 24286,
+    "ventas_2": 10293,
+    "compras_5": 30770,
+    "ventas_5": 13401,
+    "muro_compra": 6183,
+    "muro_compra_dist": -0.426,
+    "muro_venta": 5198,
+    "muro_venta_dist": 0.426
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "ILVUSDT",
+   "base": "ILV",
+   "quote": "USDT",
+   "precio": 1.98,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 50,
+    "minimo_mas_alto": -15.66,
+    "long_short": 2.3591,
+    "acumulacion": 0,
+    "flujo_tendencia": 2.94
+   },
+   "libro": {
+    "v": 1,
+    "spread": 1.0101,
+    "compras_1": 8788,
+    "ventas_1": 7939,
+    "compras_2": 20317,
+    "ventas_2": 17189,
+    "compras_5": 27484,
+    "ventas_5": 27075,
+    "muro_compra": 8788,
+    "muro_compra_dist": -0.505,
+    "muro_venta": 7939,
+    "muro_venta_dist": 0.505
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "OSMOUSDT",
+   "base": "OSMO",
+   "quote": "USDT",
+   "precio": 0.0252,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 57,
+    "minimo_mas_alto": -21.54,
+    "acumulacion": 1,
+    "flujo_tendencia": -0.041
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.396,
+    "compras_1": 4234,
+    "ventas_1": 1299,
+    "compras_2": 6661,
+    "ventas_2": 1482,
+    "compras_5": 11135,
+    "ventas_5": 2610,
+    "muro_compra": 1556,
+    "muro_compra_dist": -0.99,
+    "muro_venta": 1179,
+    "muro_venta_dist": 0.594
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "APEUSDT",
+   "base": "APE",
+   "quote": "USDT",
+   "precio": 0.0435,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 41,
+    "minimo_mas_alto": -35.46,
+    "long_short": 0.8563,
+    "acumulacion": 1,
+    "flujo_tendencia": -0.101
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.2296,
+    "compras_1": 12696,
+    "ventas_1": 12107,
+    "compras_2": 40242,
+    "ventas_2": 31630,
+    "compras_5": 69749,
+    "ventas_5": 40973,
+    "muro_compra": 17240,
+    "muro_compra_dist": -1.263,
+    "muro_venta": 6842,
+    "muro_venta_dist": 1.263
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "SEIUSDT",
+   "base": "SEI",
+   "quote": "USDT",
+   "precio": 0.03161,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 45,
+    "minimo_mas_alto": -15.83,
+    "long_short": 0.929,
+    "acumulacion": 1,
+    "flujo_tendencia": 4.092
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0317,
+    "compras_1": 96245,
+    "ventas_1": 82299,
+    "compras_2": 125622,
+    "ventas_2": 111575,
+    "compras_5": 132766,
+    "ventas_5": 124408,
+    "muro_compra": 25988,
+    "muro_compra_dist": -1.757,
+    "muro_venta": 26975,
+    "muro_venta_dist": 1.947
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "PORTALUSDT",
+   "base": "PORTAL",
+   "quote": "USDT",
+   "precio": 0.01104,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 30,
+    "minimo_mas_alto": -32.77,
+    "long_short": 0.992,
+    "acumulacion": 0,
+    "flujo_tendencia": 0.212
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.1813,
+    "compras_1": 18484,
+    "ventas_1": 18178,
+    "compras_2": 29440,
+    "ventas_2": 24632,
+    "compras_5": 58897,
+    "ventas_5": 30172,
+    "muro_compra": 25342,
+    "muro_compra_dist": -4.805,
+    "muro_venta": 2342,
+    "muro_venta_dist": 0.272
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "MEUSDT",
+   "base": "ME",
+   "quote": "USDT",
+   "precio": 0.02878,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 62,
+    "minimo_mas_alto": -23.52,
+    "long_short": 1.4746,
+    "acumulacion": 1,
+    "flujo_tendencia": -8.933
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.1742,
+    "compras_1": 68751,
+    "ventas_1": 11967,
+    "compras_2": 83603,
+    "ventas_2": 13498,
+    "compras_5": 84196,
+    "ventas_5": 17067,
+    "muro_compra": 10796,
+    "muro_compra_dist": -0.331,
+    "muro_venta": 4442,
+    "muro_venta_dist": 0.435
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "BROCCOLI714USDT",
+   "base": "BROCCOLI714",
+   "quote": "USDT",
+   "precio": 0.01093,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 68,
+    "minimo_mas_alto": -24.4,
+    "long_short": 2.1716,
+    "acumulacion": 1,
+    "flujo_tendencia": -5.785
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.2754,
+    "compras_1": 17864,
+    "ventas_1": 4835,
+    "compras_2": 22074,
+    "ventas_2": 6587,
+    "compras_5": 25339,
+    "ventas_5": 12868,
+    "muro_compra": 3385,
+    "muro_compra_dist": -0.505,
+    "muro_venta": 1647,
+    "muro_venta_dist": 2.616
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "WCTUSDT",
+   "base": "WCT",
+   "quote": "USDT",
+   "precio": 0.02489,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 52,
+    "minimo_mas_alto": -17.41,
+    "long_short": 2.034,
+    "acumulacion": 1,
+    "flujo_tendencia": 12.106
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.2008,
+    "compras_1": 22818,
+    "ventas_1": 17043,
+    "compras_2": 38522,
+    "ventas_2": 33593,
+    "compras_5": 39546,
+    "ventas_5": 39495,
+    "muro_compra": 9062,
+    "muro_compra_dist": -1.948,
+    "muro_venta": 13138,
+    "muro_venta_dist": 1.908
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "ZBTUSDT",
+   "base": "ZBT",
+   "quote": "USDT",
+   "precio": 0.0475,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 39,
+    "minimo_mas_alto": -11.28,
+    "long_short": 0.8681,
+    "acumulacion": 0,
+    "flujo_tendencia": 2.46
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.2103,
+    "compras_1": 17116,
+    "ventas_1": 8827,
+    "compras_2": 64617,
+    "ventas_2": 59842,
+    "compras_5": 65887,
+    "ventas_5": 73373,
+    "muro_compra": 46724,
+    "muro_compra_dist": -1.788,
+    "muro_venta": 48636,
+    "muro_venta_dist": 1.998
+   }
+  },
+  {
+   "mercado": "spot",
+   "simbolo": "BREVUSDT",
+   "base": "BREV",
+   "quote": "USDT",
+   "precio": 0.048,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 56,
+    "minimo_mas_alto": -20.24,
+    "long_short": 0.8543,
+    "acumulacion": 1,
+    "flujo_tendencia": -9.662
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.2086,
+    "compras_1": 14007,
+    "ventas_1": 12204,
+    "compras_2": 27489,
+    "ventas_2": 23865,
+    "compras_5": 34240,
+    "ventas_5": 31004,
+    "muro_compra": 4302,
+    "muro_compra_dist": -0.521,
+    "muro_venta": 5534,
+    "muro_venta_dist": 1.981
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "1000XECUSDT",
+   "base": "1000XEC",
+   "quote": "USDT",
+   "precio": 0.004678,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 47,
+    "minimo_mas_alto": -19.42,
+    "long_short": 1.0794,
+    "acumulacion": 0,
+    "flujo_tendencia": -4.242
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0642,
+    "compras_1": 47541,
+    "ventas_1": 31531,
+    "compras_2": 188988,
+    "ventas_2": 123909,
+    "compras_5": 551083,
+    "ventas_5": 237659,
+    "muro_compra": 98045,
+    "muro_compra_dist": -4.613,
+    "muro_venta": 18000,
+    "muro_venta_dist": 2.986
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "APEUSDT",
+   "base": "APE",
+   "quote": "USDT",
+   "precio": 0.0433,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 25,
+    "minimo_mas_alto": -34.15,
+    "long_short": 0.8563,
+    "acumulacion": 0,
+    "flujo_tendencia": 0.609
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.2307,
+    "compras_1": 44042,
+    "ventas_1": 49597,
+    "compras_2": 141725,
+    "ventas_2": 121177,
+    "compras_5": 421204,
+    "ventas_5": 287450,
+    "muro_compra": 81024,
+    "muro_compra_dist": -4.498,
+    "muro_venta": 28466,
+    "muro_venta_dist": 4.037
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "SEIUSDT",
+   "base": "SEI",
+   "quote": "USDT",
+   "precio": 0.03159,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 41,
+    "minimo_mas_alto": -15.86,
+    "long_short": 0.929,
+    "acumulacion": 0,
+    "flujo_tendencia": 0.901
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0317,
+    "compras_1": 306036,
+    "ventas_1": 240189,
+    "compras_2": 616769,
+    "ventas_2": 411234,
+    "compras_5": 1299063,
+    "ventas_5": 710218,
+    "muro_compra": 89389,
+    "muro_compra_dist": -4.483,
+    "muro_venta": 34927,
+    "muro_venta_dist": 0.84
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "PORTALUSDT",
+   "base": "PORTAL",
+   "quote": "USDT",
+   "precio": 0.01101,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 28,
+    "minimo_mas_alto": -34.71,
+    "long_short": 0.992,
+    "acumulacion": 0,
+    "flujo_tendencia": 0.675
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0908,
+    "compras_1": 14096,
+    "ventas_1": 21289,
+    "compras_2": 38107,
+    "ventas_2": 28240,
+    "compras_5": 72855,
+    "ventas_5": 467578,
+    "muro_compra": 5602,
+    "muro_compra_dist": -1.589,
+    "muro_venta": 411366,
+    "muro_venta_dist": 2.587
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "GOATUSDT",
+   "base": "GOAT",
+   "quote": "USDT",
+   "precio": 0.0103,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 60,
+    "minimo_mas_alto": -13.46,
+    "long_short": 3.1545,
+    "acumulacion": 0,
+    "flujo_tendencia": 1.94
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.1944,
+    "compras_1": 11613,
+    "ventas_1": 9699,
+    "compras_2": 30511,
+    "ventas_2": 16326,
+    "compras_5": 63563,
+    "ventas_5": 32311,
+    "muro_compra": 10024,
+    "muro_compra_dist": -2.818,
+    "muro_venta": 4864,
+    "muro_venta_dist": 3.984
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "MEUSDT",
+   "base": "ME",
+   "quote": "USDT",
+   "precio": 0.02862,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 38,
+    "minimo_mas_alto": -23.64,
+    "long_short": 1.4746,
+    "acumulacion": 0,
+    "flujo_tendencia": 0.39
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.035,
+    "compras_1": 52142,
+    "ventas_1": 31742,
+    "compras_2": 72049,
+    "ventas_2": 44132,
+    "compras_5": 187784,
+    "ventas_5": 77703,
+    "muro_compra": 29700,
+    "muro_compra_dist": -4.775,
+    "muro_venta": 8360,
+    "muro_venta_dist": 3.131
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "WCTUSDT",
+   "base": "WCT",
+   "quote": "USDT",
+   "precio": 0.02484,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 64,
+    "minimo_mas_alto": -17.27,
+    "long_short": 2.034,
+    "acumulacion": 0,
+    "flujo_tendencia": -4.426
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0805,
+    "compras_1": 18504,
+    "ventas_1": 23884,
+    "compras_2": 33138,
+    "ventas_2": 34183,
+    "compras_5": 83264,
+    "ventas_5": 55878,
+    "muro_compra": 11424,
+    "muro_compra_dist": -3.222,
+    "muro_venta": 4699,
+    "muro_venta_dist": 4.188
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "CARVUSDT",
+   "base": "CARV",
+   "quote": "USDT",
+   "precio": 0.02085,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 43,
+    "minimo_mas_alto": -18.72,
+    "long_short": 2.8971,
+    "acumulacion": 0,
+    "flujo_tendencia": 5.872
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.096,
+    "compras_1": 25172,
+    "ventas_1": 17515,
+    "compras_2": 66023,
+    "ventas_2": 36088,
+    "compras_5": 99696,
+    "ventas_5": 80704,
+    "muro_compra": 16511,
+    "muro_compra_dist": -1.728,
+    "muro_venta": 15446,
+    "muro_venta_dist": 2.88
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "USELESSUSDT",
+   "base": "USELESS",
+   "quote": "USDT",
+   "precio": 0.08086,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 61,
+    "minimo_mas_alto": 0.99,
+    "long_short": 1.2143,
+    "acumulacion": 0,
+    "flujo_tendencia": -0.676
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0371,
+    "compras_1": 73856,
+    "ventas_1": 87076,
+    "compras_2": 191695,
+    "ventas_2": 173799,
+    "compras_5": 431238,
+    "ventas_5": 284121,
+    "muro_compra": 19016,
+    "muro_compra_dist": -4.632,
+    "muro_venta": 27303,
+    "muro_venta_dist": 2.295
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "ZBTUSDT",
+   "base": "ZBT",
+   "quote": "USDT",
+   "precio": 0.04747,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 54,
+    "minimo_mas_alto": -11.25,
+    "long_short": 0.8681,
+    "acumulacion": 0,
+    "flujo_tendencia": -1.123
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.021,
+    "compras_1": 61050,
+    "ventas_1": 78936,
+    "compras_2": 155698,
+    "ventas_2": 145620,
+    "compras_5": 233352,
+    "ventas_5": 363663,
+    "muro_compra": 49536,
+    "muro_compra_dist": -1.904,
+    "muro_venta": 50521,
+    "muro_venta_dist": 2.052
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "CYSUSDT",
+   "base": "CYS",
+   "quote": "USDT",
+   "precio": 0.03719,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 53,
+    "minimo_mas_alto": -30.77,
+    "long_short": 3.5455,
+    "acumulacion": 0,
+    "flujo_tendencia": -0.796
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.0538,
+    "compras_1": 28333,
+    "ventas_1": 28815,
+    "compras_2": 45886,
+    "ventas_2": 40188,
+    "compras_5": 60884,
+    "ventas_5": 45378,
+    "muro_compra": 2970,
+    "muro_compra_dist": -4.383,
+    "muro_venta": 2900,
+    "muro_venta_dist": 0.968
+   }
+  },
+  {
+   "mercado": "futures",
+   "simbolo": "FRAXUSDT",
+   "base": "FRAX",
+   "quote": "USDT",
+   "precio": 0.1676,
+   "hora": "2026-12-08T05:32:12.580Z",
+   "intervalo": "1d",
+   "giro": {
+    "v": 1,
+    "indice": 44,
+    "minimo_mas_alto": -17.77,
+    "long_short": 2.5063,
+    "acumulacion": 0,
+    "flujo_tendencia": 3.74
+   },
+   "libro": {
+    "v": 1,
+    "spread": 0.1194,
+    "compras_1": 17541,
+    "ventas_1": 13633,
+    "compras_2": 33706,
+    "ventas_2": 22608,
+    "compras_5": 93917,
+    "ventas_5": 30055,
+    "muro_compra": 14989,
+    "muro_compra_dist": -4.836,
+    "muro_venta": 3007,
+    "muro_venta_dist": 3.104
    }
   }
  ]
