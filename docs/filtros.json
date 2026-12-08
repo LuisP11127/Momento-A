@@ -7,7 +7,7 @@
  "ma99": true,
  "verde": false,
  "cerrada": false,
- "acumulacion": false,
+ "acumulacion": true,
  "acum_pct": 5,
- "acum_dias": 7
+ "acum_dias": 10
 }
