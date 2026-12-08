@@ -445,7 +445,8 @@ def test_viewer_star_marks_the_coin_only_on_the_day_it_is_set(open_page):
     assert not starred(days, older, "SAUSDT") and starred(days, today, "SAUSDT")
     page.keyboard.press("Escape")
     page.wait_for_timeout(5000)
-    in_github = {f: [c["simbolo"] for c in json.loads(text)["monedas"] if c.get("estrella")] for f, text in github.files.items()}
+    in_github = {f: [c["simbolo"] for c in json.loads(text)["monedas"] if c.get("estrella")] for f, text in github.files.items()
+                 if f.startswith("docs/seguimiento/")}
     assert in_github[f"docs/seguimiento/{today}.json"] == ["SAUSDT"]
     assert in_github.get(f"docs/seguimiento/{older}.json", []) == []
     assert page.errors == []
@@ -671,4 +672,29 @@ def test_order_book_summary_is_saved_with_each_coin(open_page):
     assert "compras_1" in fa_book and "compras_2" not in fa_book and "compras_5" not in fa_book
     assert {"ventas_1", "ventas_2", "ventas_5"} <= set(fa_book)  # del lado de las ventas está el libro entero
     assert page.locator("#grid .card").count() == 2 and "libro" not in page.text_content("#grid").lower()
+    assert page.errors == []
+
+
+def test_filters_are_saved_to_github_for_the_daily_scan(open_page):
+    """Con GitHub conectado, los filtros, el mercado y las velas se guardan en docs/filtros.json al cambiarlos."""
+    github = GitHub()
+    page = open_page(Binance(spot={"SAUSDT": "match"}, futures={}), github=github)
+    page.uncheck("#scan-track")
+    scan(page)  # la barra de filtros aparece tras escanear
+    page.select_option("#scan-market", "futures")
+    page.check("#f-red")
+    page.fill("#f-max", "10")
+    page.fill("#f-tol", "0")
+    page.uncheck("#f-acum")
+    for _ in range(80):
+        if "docs/filtros.json" in github.files:
+            break
+        page.wait_for_timeout(100)
+    conf = json.loads(github.files["docs/filtros.json"])
+    assert conf == {"mercado": "futures", "intervalo": "1d", "tolerancia": 0, "max_encima": 10, "min_volumen": 0,
+                    "ma99": True, "verde": False, "cerrada": False, "acumulacion": False, "acum_pct": 4, "acum_dias": 5}
+    commits = len(github.commits)
+    page.fill("#f-tol", "0")  # sin cambios: no hace otro commit
+    page.wait_for_timeout(4800)
+    assert len(github.commits) == commits
     assert page.errors == []

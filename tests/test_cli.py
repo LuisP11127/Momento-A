@@ -132,3 +132,24 @@ def test_formatters():
     assert fmt_volume(2_500_000) == "2.5M"
     assert fmt_volume(999) == "999"
     assert fmt_volume(None) == "-"
+
+
+def test_web_filters_file_sets_market_interval_and_filters(tmp_path, capsys):
+    """El escaneo diario usa los filtros que guardó la web (docs/filtros.json), con su mercado y sus velas."""
+    conf = {"mercado": "futures", "intervalo": "4h", "tolerancia": 1.5, "max_encima": None, "min_volumen": 0,
+            "ma99": False, "verde": False, "cerrada": False, "acumulacion": True, "acum_pct": 5, "acum_dias": 7}
+    path = tmp_path / "filtros.json"
+    path.write_text(json.dumps(conf), encoding="utf-8")
+    client = sample_client()
+    assert main(["--mercado", "spot", "--filtros-web", str(path)], client=client) == 0
+    out = capsys.readouterr().out
+    assert client.intervals == {"4h"} and "1 pares (FUT 1)" in out
+    assert "Criterios: MA7 < MA25 · precio ≥ MA7 −1.5% · acumulación ±5% ≥ 7 velas · filtros de la web" in out
+    # Sin el archivo (o roto), se usan las opciones y se avisa.
+    for broken in (tmp_path / "no-existe.json", tmp_path / "roto.json"):
+        if broken.name == "roto.json":
+            broken.write_text("{", encoding="utf-8")
+        client = sample_client()
+        assert main(["--mercado", "spot", "--filtros-web", str(broken)], client=client) == 0
+        out = capsys.readouterr().out
+        assert client.intervals == {"1d"} and "SPOT 2" in out and "se usan los del workflow" in out

@@ -6,6 +6,7 @@ name: Web
 on:
   push:
     branches: [main]
+    paths-ignore: ["docs/filtros.json"]  # los filtros del escaneo diario no cambian la web
   schedule:
     - cron: "17 5 * * *"  # cada día, para refrescar la lista de acciones tokenizadas
   workflow_dispatch:

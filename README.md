@@ -189,7 +189,7 @@ navegador y lo sube todo al conectar una clave nueva.
 | **Scanner** | Pasa los tests y hace un escaneo real desde los servidores de GitHub. Resultado en el resumen de la ejecución e informe con los gráficos (`.html`, `.json`, `.csv`) en **Artifacts → momento-a**. | A mano en **Actions → Scanner → Run workflow** (con los filtros como opciones), y en cada pull request y cada cambio en `main`. |
 | **Web** | Publica la web en GitHub Pages con la lista de acciones tokenizadas al día y el seguimiento guardado en el repositorio. | En cada cambio en `main`, una vez al día y a mano. |
 | **Indicador** | Prueba el índice de giro con el historial del seguimiento (ver abajo). Informe en el resumen de la ejecución y datos de cada moneda en **Artifacts → indicador**. | Cada lunes y a mano en **Actions → Indicador → Run workflow**. |
-| **Escaneo diario** | Escanea con los filtros del workflow y guarda las monedas en el seguimiento, como la web (ver abajo). Después vuelve a publicar la web. | Cada día a las 16:00 UTC y a mano en **Actions → Escaneo diario → Run workflow**. |
+| **Escaneo diario** | Escanea con los filtros de la web y guarda las monedas en el seguimiento, como la web (ver abajo). Después vuelve a publicar la web. | Cada día a las 16:00 UTC (lo lanza el Worker de Cloudflare reloj-momento-a) y a mano en **Actions → Escaneo diario → Run workflow**. |
 
 Para que **Web** publique la página, GitHub Pages tiene que estar activado con
 **Settings → Pages → Build and deployment → Source: GitHub Actions**.
@@ -211,14 +211,21 @@ Lima) desde los servidores de GitHub y guarda las monedas que cumplen los filtro
 - si ese día ya la habías guardado tú, se queda la tuya (su primer precio del día); si guardas a la
   vez desde la web, se juntan las dos.
 
-Los filtros están al principio del archivo, en `env:`: margen bajo la MA7 **0 %**, máximo sobre la
-MA7 **10 %**, **con velas rojas**, MA25 < MA99, sin volumen mínimo, vela en curso y **acumulación:
-velas entre ±5 % durante al menos 7 días**. Para cambiarlos, edita esos valores
-en GitHub (lápiz en el archivo → **Commit changes**). Para cambiar la hora, edita `cron` (en UTC).
+**Usa los filtros que tengas puestos en la web**, con su mercado y sus velas: con GitHub conectado,
+la web los guarda en `docs/filtros.json` unos segundos después de cambiarlos, y el escaneo diario
+los lee de ahí. Si ese archivo no está, usa los que hay al principio del workflow, en `env:`.
 
-GitHub puede arrancar los workflows programados unos minutos tarde, y los pausa si el repositorio
-pasa 60 días sin actividad (avisa por correo y se reactiva en **Actions**). Desde la línea de comandos
-es `python -m momento_a ... --seguimiento docs/seguimiento`.
+**Quién lo lanza.** GitHub retrasa horas los workflows programados y a veces se salta días (entre
+el 25 de noviembre y el 7 de diciembre de 2026 arrancaron entre 2 y 21 horas tarde; el del 7 llegó
+el 8 a las 04:46 UTC, ya en la vela siguiente, y el día 6 se quedó sin escaneo). Por eso lo lanza el Worker de Cloudflare **reloj-momento-a** a las 16:00 UTC, como el
+reloj de Momento-B: pide a GitHub que ejecute el workflow ya, y GitHub lo arranca en segundos.
+Necesita el secreto `GITHUB_TOKEN` (una clave fine-grained de GitHub con acceso a Momento-A y el
+permiso **Actions: Read and write**). Al abrir la dirección del Worker se ve si la clave está
+puesta. El horario de GitHub queda de reserva: si un día el reloj no lo lanzó, escanea con
+retraso, pero solo si aún es la misma vela (antes de las 24:00 UTC).
+
+Desde la línea de comandos es `python -m momento_a ... --seguimiento docs/seguimiento`
+(con `--filtros-web docs/filtros.json` para usar los filtros de la web).
 
 ## Índice de giro (en pruebas)
 
