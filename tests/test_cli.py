@@ -4,6 +4,7 @@ import json
 from helpers import downtrend, make_candles
 from momento_a.binance import FUTURES, SPOT, BinanceFatalError, Instrument
 from momento_a.cli import RECORD_FIELDS, fmt_price, fmt_volume, main
+from momento_a.scanner import Criteria
 
 
 class FakeClient:
@@ -134,22 +135,52 @@ def test_formatters():
     assert fmt_volume(None) == "-"
 
 
-def test_web_filters_file_sets_market_interval_and_filters(tmp_path, capsys):
-    """El escaneo diario usa los filtros que guardó la web (docs/filtros.json), con su mercado y sus velas."""
-    conf = {"mercado": "futures", "intervalo": "4h", "tolerancia": 1.5, "max_encima": None, "min_volumen": 0,
-            "ma99": False, "verde": False, "cerrada": False, "acumulacion": True, "acum_pct": 5, "acum_dias": 7}
-    path = tmp_path / "filtros.json"
+def daily_config(tmp_path, minimum):
+    base = {"mercado": "ambos", "intervalo": "1d", "tolerancia": 0, "max_encima": 10, "min_volumen": 0,
+            "ma99": True, "verde": False, "cerrada": False, "acumulacion": False, "acum_pct": 5, "acum_dias": 7}
+    conf = {"minimo_monedas": minimum,
+            "principal": dict(base, mercado="futuros", intervalo="4h"),
+            "respaldo": dict(base, ma99=False, verde=True)}
+    path = tmp_path / "escaneo-diario.json"
     path.write_text(json.dumps(conf), encoding="utf-8")
+    return str(path)
+
+
+def test_daily_scan_uses_main_filters_when_they_give_enough_coins(tmp_path, capsys):
     client = sample_client()
-    assert main(["--mercado", "spot", "--filtros-web", str(path)], client=client) == 0
+    assert main(["--mercado", "spot", "--escaneo-diario", daily_config(tmp_path, 1)], client=client) == 0
     out = capsys.readouterr().out
-    assert client.intervals == {"4h"} and "1 pares (FUT 1)" in out
-    assert "Criterios: MA7 < MA25 · precio ≥ MA7 −1.5% · acumulación ±5% ≥ 7 velas · filtros de la web" in out
-    # Sin el archivo (o roto), se usan las opciones y se avisa.
-    for broken in (tmp_path / "no-existe.json", tmp_path / "roto.json"):
-        if broken.name == "roto.json":
-            broken.write_text("{", encoding="utf-8")
-        client = sample_client()
-        assert main(["--mercado", "spot", "--filtros-web", str(broken)], client=client) == 0
-        out = capsys.readouterr().out
-        assert client.intervals == {"1d"} and "SPOT 2" in out and "se usan los del workflow" in out
+    assert client.intervals == {"4h"} and "1 pares (FUT 1)" in out  # las opciones de la línea de comandos no cuentan
+    assert "Criterios: MA7 < MA25 < MA99 · precio ≥ MA7 −0% y ≤ MA7 +10% · filtros principales" in out
+
+
+def test_daily_scan_switches_to_backup_filters_with_too_few_coins(tmp_path, capsys):
+    client = sample_client()
+    assert main(["--escaneo-diario", daily_config(tmp_path, 10)], client=client) == 0
+    out = capsys.readouterr().out
+    assert client.intervals == {"4h", "1d"} and "3 pares (SPOT 2, FUT 1)" in out
+    assert ("Criterios: MA7 < MA25 · precio ≥ MA7 −0% y ≤ MA7 +10% · vela verde · filtros de respaldo "
+            "(los principales dieron 1 moneda, menos de 10)") in out
+
+
+def test_daily_scan_with_a_broken_filter_file_stops(tmp_path, capsys):
+    path = tmp_path / "escaneo-diario.json"
+    path.write_text('{"principal": {"mercado": "marte", "tolerancia": 0}}', encoding="utf-8")
+    assert main(["--escaneo-diario", str(path)], client=sample_client()) == 1
+    assert "no se pueden leer los filtros del escaneo diario" in capsys.readouterr().err
+
+
+def test_repository_daily_scan_filters():
+    """Los filtros del escaneo diario del repositorio, los que pidió el usuario el 8 de diciembre de 2026."""
+    from momento_a.cli import apply_config, build_parser, criteria_from_args, load_daily_config
+
+    main_conf, backup, minimum = load_daily_config("escaneo-diario.json")
+    assert minimum == 10
+    args = build_parser().parse_args([])
+    apply_config(args, main_conf)
+    assert args.mercado == "ambos" and args.intervalo == "1d"
+    assert criteria_from_args(args) == Criteria(tolerance_pct=0, max_above_pct=10, require_ma99=True, require_green=False,
+                                                accumulation_pct=5, accumulation_candles=7)
+    apply_config(args, backup)
+    assert criteria_from_args(args) == Criteria(tolerance_pct=0, max_above_pct=10, require_ma99=False, require_green=True,
+                                                accumulation_candles=7)  # sin acumulación (accumulation_pct None)

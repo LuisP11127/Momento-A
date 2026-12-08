@@ -162,10 +162,6 @@ class GitHub:
         self.commits.append((path, data["message"]))
         return route.fulfill(status=201, headers=headers, body=json.dumps({"content": {"sha": f"sha{len(self.commits)}"}}))
 
-    def tracking_commits(self) -> list:
-        """Commits del seguimiento (sin los de los filtros del escaneo diario)."""
-        return [c for c in self.commits if c[0].startswith("docs/seguimiento/")]
-
     def day(self, fecha: str) -> dict:
         return json.loads(self.files[f"docs/seguimiento/{fecha}.json"])
 
@@ -281,10 +277,10 @@ def test_saving_to_github_after_a_scan_does_not_freeze_and_skips_empty_commits(o
     expected = candle_day(now_ms())
     page.wait_for_function("() => /y en GitHub/.test(document.getElementById('scan-status').textContent)", timeout=15_000)
     assert f"«Seguimiento {expected.day} de" in page.text_content("#scan-status")
-    assert [m for _, m in github.tracking_commits()] == [f"Seguimiento {expected.isoformat()} (2 monedas)"]
+    assert [m for _, m in github.commits] == [f"Seguimiento {expected.isoformat()} (2 monedas)"]
     scan(page)  # mismo resultado: no hay nada nuevo que subir
     page.wait_for_function("() => /y en GitHub/.test(document.getElementById('scan-status').textContent)", timeout=15_000)
-    assert len(github.tracking_commits()) == 1
+    assert len(github.commits) == 1
     assert page.errors == []
 
 
@@ -300,9 +296,9 @@ def test_stars_pin_coins_first_in_tracking_and_sync_to_github(open_page):
     page.keyboard.press("Enter")  # la estrella no abre el gráfico
     page.keyboard.press("Enter")
     assert star.get_attribute("aria-pressed") == "true" and page.is_hidden("#viewer")
-    assert len(github.tracking_commits()) == 1  # las estrellas se suben unos segundos después del último cambio, juntas
+    assert len(github.commits) == 1  # las estrellas se suben unos segundos después del último cambio, juntas
     page.wait_for_timeout(5000)
-    assert github.tracking_commits()[-1][1].endswith("(3 monedas, 1 con estrella)")
+    assert github.commits[-1][1].endswith("(3 monedas, 1 con estrella)")
     fecha = candle_day(now_ms()).isoformat()
     starred = [c["simbolo"] for c in github.day(fecha)["monedas"] if c.get("estrella")]
     assert starred == ["FAUSDT"]
@@ -449,8 +445,7 @@ def test_viewer_star_marks_the_coin_only_on_the_day_it_is_set(open_page):
     assert not starred(days, older, "SAUSDT") and starred(days, today, "SAUSDT")
     page.keyboard.press("Escape")
     page.wait_for_timeout(5000)
-    in_github = {f: [c["simbolo"] for c in json.loads(text)["monedas"] if c.get("estrella")] for f, text in github.files.items()
-                 if f.startswith("docs/seguimiento/")}
+    in_github = {f: [c["simbolo"] for c in json.loads(text)["monedas"] if c.get("estrella")] for f, text in github.files.items()}
     assert in_github[f"docs/seguimiento/{today}.json"] == ["SAUSDT"]
     assert in_github.get(f"docs/seguimiento/{older}.json", []) == []
     assert page.errors == []
@@ -676,42 +671,4 @@ def test_order_book_summary_is_saved_with_each_coin(open_page):
     assert "compras_1" in fa_book and "compras_2" not in fa_book and "compras_5" not in fa_book
     assert {"ventas_1", "ventas_2", "ventas_5"} <= set(fa_book)  # del lado de las ventas está el libro entero
     assert page.locator("#grid .card").count() == 2 and "libro" not in page.text_content("#grid").lower()
-    assert page.errors == []
-
-
-def test_filters_are_saved_to_github_for_the_daily_scan(open_page):
-    """Con GitHub conectado, los filtros, el mercado y las velas se guardan en docs/filtros.json al cambiarlos."""
-    github = GitHub()
-    page = open_page(Binance(spot={"SAUSDT": "match"}, futures={}), github=github)
-    page.uncheck("#scan-track")
-    scan(page)  # la barra de filtros aparece tras escanear
-    page.select_option("#scan-market", "futures")
-    page.check("#f-red")
-    page.fill("#f-max", "10")
-    page.fill("#f-tol", "0")
-    page.uncheck("#f-acum")
-    expected = {"mercado": "futures", "intervalo": "1d", "tolerancia": 0, "max_encima": 10, "min_volumen": 0,
-                "ma99": True, "verde": False, "cerrada": False, "acumulacion": False, "acum_pct": 4, "acum_dias": 5}
-    assert "guardando" in page.text_content("#f-daily")
-    for _ in range(80):
-        if json.loads(github.files.get("docs/filtros.json", "{}")) == expected:
-            break
-        page.wait_for_timeout(100)
-    assert json.loads(github.files["docs/filtros.json"]) == expected
-    page.wait_for_function("() => /usará estos filtros/.test(document.getElementById('f-daily').textContent)")
-    commits = len(github.commits)
-    page.fill("#f-tol", "0")  # sin cambios: no hace otro commit
-    page.wait_for_timeout(4800)
-    assert len(github.commits) == commits
-    assert page.errors == []
-
-
-def test_filters_note_says_when_github_is_not_connected(open_page):
-    """Sin GitHub conectado, la barra de filtros avisa de que el escaneo diario no usará estos filtros."""
-    page = open_page(Binance(spot={"SAUSDT": "match"}, futures={}))
-    page.uncheck("#scan-track")
-    scan(page)
-    assert "no está conectado a GitHub" in page.text_content("#f-daily")
-    page.fill("#f-tol", "1")
-    assert "no está conectado a GitHub" in page.text_content("#f-daily")
     assert page.errors == []

@@ -4,8 +4,8 @@ name: Escaneo diario
 # (docs/seguimiento/AAAA-MM-DD.json), con su índice de giro y su libro de órdenes, igual que la web al pulsar
 # «Escanear» con «Guardar en seguimiento». Después vuelve a publicar la web para que salgan en «Seguimiento».
 #
-# Lo lanza a las 16:00 UTC (11:00 en Lima) el Worker de Cloudflare «reloj-momento-a» (workflow_dispatch, arranca en
-# segundos). El «schedule» de GitHub queda de reserva: GitHub lo retrasa horas y a veces se lo salta, así que solo
+# Lo lanza a las 16:00 UTC (11:00 en Lima) el Worker de Cloudflare «reloj-momento-b», que lanza también el de Momento-B
+# (workflow_dispatch, arranca en segundos). El «schedule» de GitHub queda de reserva: GitHub lo retrasa horas y a veces se lo salta, así que solo
 # escanea si ese día el reloj no lo lanzó y aún es la misma vela (antes de las 24:00 UTC).
 # También se lanza a mano en Actions → Escaneo diario → Run workflow.
 on:
@@ -13,19 +13,8 @@ on:
     - cron: "0 16 * * *"  # 16:00 UTC (11:00 en Lima)
   workflow_dispatch:
 
-# Los filtros: los que tengas puestos en la web (docs/filtros.json, la web los guarda al abrirla y al cambiarlos si
-# está conectada a GitHub). Si ese archivo no está, se usan estos (los de la web del 8 de diciembre de 2026).
-env:
-  MERCADO: ambos          # ambos, spot o futuros
-  INTERVALO: 1d
-  TOLERANCIA: "2"         # margen bajo la MA7 (%)
-  MAX_ENCIMA: "10"        # máximo sobre la MA7 (%); vacío = sin límite
-  VOLUMEN_MIN: "0"        # volumen mínimo en 24 h (USDT)
-  SIN_MA99: "false"       # true = no exigir MA25 < MA99
-  PERMITIR_ROJA: "false"  # true = incluir velas rojas
-  VELA_CERRADA: "false"   # true = evaluar la última vela cerrada
-  ACUM_PCT: ""            # acumulación: velas entre ± este % (vacío = sin filtro de acumulación)
-  ACUM_DIAS: "7"          # durante al menos estas velas seguidas
+# Los filtros están en escaneo-diario.json (en la raíz del repositorio): los «principal» y, si dan menos de
+# «minimo_monedas» monedas, los de «respaldo». Para cambiarlos, edita ese archivo.
 
 permissions:
   contents: write  # para guardar el día de seguimiento
@@ -79,14 +68,7 @@ jobs:
       - run: pip install -r requirements.txt
 
       - name: Escanear y guardar en el seguimiento
-        run: |
-          args=(--mercado "$MERCADO" --intervalo "$INTERVALO" --tolerancia "$TOLERANCIA" --volumen-min "$VOLUMEN_MIN")
-          if [ -n "$MAX_ENCIMA" ]; then args+=(--max-encima "$MAX_ENCIMA"); fi
-          if [ "$SIN_MA99" = "true" ]; then args+=(--sin-ma99); fi
-          if [ "$PERMITIR_ROJA" = "true" ]; then args+=(--permitir-roja); fi
-          if [ "$VELA_CERRADA" = "true" ]; then args+=(--vela-cerrada); fi
-          if [ -n "$ACUM_PCT" ]; then args+=(--acumulacion "$ACUM_PCT" --acum-dias "$ACUM_DIAS"); fi
-          python -m momento_a "${args[@]}" --filtros-web docs/filtros.json --seguimiento docs/seguimiento --markdown "$GITHUB_STEP_SUMMARY"
+        run: python -m momento_a --escaneo-diario escaneo-diario.json --seguimiento docs/seguimiento --markdown "$GITHUB_STEP_SUMMARY"
 
       - name: Subir el día de seguimiento
         id: guardar

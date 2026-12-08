@@ -63,9 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="guardar un informe en Markdown (lo usa el resumen de GitHub Actions)")
     p.add_argument("--html", metavar="FICHERO",
                    help="crear el informe con los gráficos interactivos de los pares encontrados")
-    p.add_argument("--filtros-web", metavar="ARCHIVO",
-                   help="usar el mercado, las velas y los filtros que guardó la web en ARCHIVO (docs/filtros.json); "
-                        "si no existe o no se puede leer, se usan las demás opciones")
+    p.add_argument("--escaneo-diario", metavar="ARCHIVO",
+                   help="filtros del escaneo diario (escaneo-diario.json): los «principal» y, si dan menos de "
+                        "«minimo_monedas» monedas, los de «respaldo»; sustituyen a las demás opciones de filtro")
     p.add_argument("--seguimiento", metavar="CARPETA",
                    help="guardar las monedas encontradas en el seguimiento de CARPETA (AAAA-MM-DD.json), "
                         "con su índice de giro y su libro de órdenes, como la web al escanear")
@@ -215,21 +215,19 @@ def progress_printer(what: str):
     return report
 
 
-WEB_MARKETS = {"ambos": "ambos", "spot": "spot", "futures": "futuros"}
+CONFIG_MARKETS = {"ambos": "ambos", "spot": "spot", "futuros": "futuros", "futures": "futuros"}
 
 
-def apply_web_filters(args: argparse.Namespace, path: str) -> str:
-    """Pone en ``args`` el mercado, las velas y los filtros que guardó la web. Devuelve qué se usó."""
-    try:
-        conf = json.loads(Path(path).read_text(encoding="utf-8"))
-        number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
-        market = WEB_MARKETS.get(conf.get("mercado"))
-        interval = conf.get("intervalo")
-        tolerance = number(conf.get("tolerancia"))
-        if market is None or interval not in INTERVALS or tolerance is None:
-            raise ValueError("faltan el mercado, las velas o el margen bajo la MA7")
-    except (OSError, ValueError, AttributeError) as exc:
-        return f"no se pudieron leer los filtros de la web ({path}: {exc}); se usan los del workflow"
+def apply_config(args: argparse.Namespace, conf: dict) -> None:
+    """Pone en ``args`` un juego de filtros del escaneo diario (mismos nombres que los filtros de la web)."""
+    if not isinstance(conf, dict):
+        raise ValueError("los filtros tienen que ser un objeto")
+    number = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 else None
+    market = CONFIG_MARKETS.get(conf.get("mercado", "ambos"))
+    interval = conf.get("intervalo", "1d")
+    tolerance = number(conf.get("tolerancia"))
+    if market is None or interval not in INTERVALS or tolerance is None:
+        raise ValueError("faltan o no valen el mercado, las velas o el margen bajo la MA7")
     args.mercado, args.intervalo, args.tolerancia = market, interval, tolerance
     args.max_encima = number(conf.get("max_encima"))
     args.volumen_min = number(conf.get("min_volumen")) or 0.0
@@ -239,13 +237,19 @@ def apply_web_filters(args: argparse.Namespace, path: str) -> str:
     pct, days = number(conf.get("acum_pct")), number(conf.get("acum_dias"))
     args.acumulacion = pct if conf.get("acumulacion") and pct is not None else None
     args.acum_dias = int(days) if days else 5
-    return f"filtros de la web ({path})"
 
 
-def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] = None) -> int:
-    args = build_parser().parse_args(argv)
-    origin = apply_web_filters(args, args.filtros_web) if args.filtros_web else ""
-    criteria = Criteria(
+def load_daily_config(path: str) -> tuple[dict, Optional[dict], int]:
+    """Filtros del escaneo diario: (principal, respaldo o None, mínimo de monedas para no usar el respaldo)."""
+    conf = json.loads(Path(path).read_text(encoding="utf-8"))
+    minimum = conf.get("minimo_monedas", 0)
+    if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 0:
+        raise ValueError("minimo_monedas tiene que ser un número entero")
+    return conf["principal"], conf.get("respaldo"), minimum
+
+
+def criteria_from_args(args: argparse.Namespace) -> Criteria:
+    return Criteria(
         interval=args.intervalo,
         tolerance_pct=args.tolerancia,
         max_above_pct=args.max_encima,
@@ -256,21 +260,48 @@ def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] =
         accumulation_pct=args.acumulacion,
         accumulation_candles=max(1, args.acum_dias),
     )
+
+
+def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] = None) -> int:
+    args = build_parser().parse_args(argv)
+    backup, minimum, origin = None, 0, ""
+    if args.escaneo_diario:
+        try:
+            main_conf, backup, minimum = load_daily_config(args.escaneo_diario)
+            apply_config(args, main_conf)
+        except (OSError, ValueError, KeyError, AttributeError) as exc:
+            print(f"Error: no se pueden leer los filtros del escaneo diario ({args.escaneo_diario}: {exc})", file=sys.stderr)
+            return 1
+        origin = "filtros principales"
     client = client or BinanceClient(spot_url=args.spot_url, futures_url=args.futuros_url)
     quote = args.cotizacion.upper()
 
-    try:
-        result: ScanResult = scan(
+    def run_scan() -> ScanResult:
+        return scan(
             client,
             MARKET_CHOICES[args.mercado],
             quote,
-            criteria,
+            criteria_from_args(args),
             workers=max(1, args.hilos),
             on_progress=progress_printer(f"Descargando velas {tf_label(args.intervalo)}") if sys.stderr.isatty() else None,
         )
+
+    try:
+        result: ScanResult = run_scan()
+        # Si los filtros principales del escaneo diario dan pocas monedas, se escanea con los de respaldo.
+        if backup is not None and len(result.signals) < minimum:
+            first = len(result.signals)
+            try:
+                apply_config(args, backup)
+            except ValueError as exc:
+                print(f"Error: los filtros de respaldo no valen ({exc})", file=sys.stderr)
+                return 1
+            result = run_scan()
+            origin = f"filtros de respaldo (los principales dieron {first} {'moneda' if first == 1 else 'monedas'}, menos de {minimum})"
     except BinanceError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
+    criteria = criteria_from_args(args)
 
     signals = sorted(result.signals, key=SORT_KEYS[args.orden])
     shown = signals[: args.top] if args.top > 0 else signals
