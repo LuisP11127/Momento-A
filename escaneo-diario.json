@@ -1,5 +1,6 @@
 {
  "minimo_monedas": 10,
+ "maximo_monedas": 100,
  "orden": "rango",
  "principal": {
   "mercado": "ambos",

@@ -13,7 +13,7 @@ from typing import Optional, Sequence
 
 from .binance import FUTURES, FUTURES_URL, SPOT, SPOT_URL, BinanceClient, BinanceError
 from .report import build_payload, chart_intervals, fetch_chart_candles, write_report
-from .scanner import INTERVALS, SORT_KEYS, Criteria, ScanResult, Signal, scan
+from .scanner import INTERVALS, SORT_KEYS, Criteria, ScanResult, Signal, one_per_coin, scan
 from .seguimiento import record_scan
 
 MARKET_CHOICES = {"spot": (SPOT,), "futuros": (FUTURES,), "ambos": (SPOT, FUTURES)}
@@ -241,16 +241,20 @@ def apply_config(args: argparse.Namespace, conf: dict) -> None:
     args.acum_dias = int(days) if days else 5
 
 
-def load_daily_config(path: str) -> tuple[dict, Optional[dict], int, str]:
-    """Filtros del escaneo diario: (principal, respaldo o None, mínimo de monedas para no usar el respaldo, orden)."""
+def load_daily_config(path: str) -> tuple[dict, Optional[dict], int, str, int]:
+    """Filtros del escaneo diario: (principal, respaldo o None, mínimo de monedas para no usar el respaldo, orden,
+    máximo de monedas distintas que se guardan; 0 = sin máximo)."""
     conf = json.loads(Path(path).read_text(encoding="utf-8"))
     minimum = conf.get("minimo_monedas", 0)
     if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 0:
         raise ValueError("minimo_monedas tiene que ser un número entero")
+    maximum = conf.get("maximo_monedas", 0)
+    if not isinstance(maximum, int) or isinstance(maximum, bool) or maximum < 0:
+        raise ValueError("maximo_monedas tiene que ser un número entero")
     order = conf.get("orden", "fuerza")
     if order not in SORT_KEYS:
         raise ValueError(f"orden tiene que ser uno de: {', '.join(SORT_KEYS)}")
-    return conf["principal"], conf.get("respaldo"), minimum, order
+    return conf["principal"], conf.get("respaldo"), minimum, order, maximum
 
 
 def criteria_from_args(args: argparse.Namespace) -> Criteria:
@@ -269,10 +273,10 @@ def criteria_from_args(args: argparse.Namespace) -> Criteria:
 
 def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] = None) -> int:
     args = build_parser().parse_args(argv)
-    backup, minimum, origin = None, 0, ""
+    backup, minimum, maximum, origin = None, 0, 0, ""
     if args.escaneo_diario:
         try:
-            main_conf, backup, minimum, args.orden = load_daily_config(args.escaneo_diario)
+            main_conf, backup, minimum, args.orden, maximum = load_daily_config(args.escaneo_diario)
             apply_config(args, main_conf)
         except (OSError, ValueError, KeyError, AttributeError) as exc:
             print(f"Error: no se pueden leer los filtros del escaneo diario ({args.escaneo_diario}: {exc})", file=sys.stderr)
@@ -309,6 +313,11 @@ def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] =
     criteria = criteria_from_args(args)
 
     signals = sorted(result.signals, key=SORT_KEYS[args.orden])
+    matches = f"Coincidencias: {len(signals)}"
+    if maximum:  # escaneo diario: cada moneda una vez y solo las primeras
+        coins = one_per_coin(signals)
+        signals = coins[:maximum]
+        matches += f" ({len(coins)} monedas distintas; se guardan {len(signals)}, máximo {maximum}, por {args.orden})"
     shown = signals[: args.top] if args.top > 0 else signals
 
     per_market = ", ".join(
@@ -321,7 +330,7 @@ def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] =
         f"Velas {tf_label(args.intervalo)} · {candle} · {started:%Y-%m-%d %H:%M} UTC · "
         f"{len(result.instruments)} pares ({per_market})",
         f"Criterios: {describe(criteria)}" + (f" · {origin}" if origin else ""),
-        f"Coincidencias: {len(signals)}",
+        matches,
     ]
     for market, blocked in getattr(client, "fallbacks_used", {}).items():
         summary.append(

@@ -1,9 +1,11 @@
+from dataclasses import replace
+
 import pytest
 
 from helpers import downtrend, make_candles
 from momento_a.binance import FUTURES, SPOT, BinanceError, BinanceFatalError, Instrument
 from momento_a.indicators import sma
-from momento_a.scanner import Criteria, accumulation, evaluate, scan
+from momento_a.scanner import Criteria, accumulation, evaluate, one_per_coin, scan
 
 BTC = Instrument(SPOT, "BTCUSDT", "BTC", "USDT")
 
@@ -203,3 +205,12 @@ def test_pairs_without_enough_history_are_not_counted_as_analyzed():
     result = scan(client, [SPOT], "USDT", Criteria())
     assert result.analyzed == {SPOT: 1}
     assert len(result.instruments) == 2
+
+
+def test_one_per_coin_prefers_futures_and_keeps_the_order():
+    signal = evaluate(BTC, downtrend(last_close=88.0)[0], Criteria())
+    assert signal is not None
+    order = [(SPOT, "PEPE"), (SPOT, "ENSO"), (FUTURES, "BMT"), (FUTURES, "1000PEPE"), (SPOT, "BMT"), (SPOT, "1INCH")]
+    signals = [replace(signal, instrument=Instrument(m, b + "USDT", b, "USDT")) for m, b in order]
+    kept = [(s.instrument.market, s.instrument.base) for s in one_per_coin(signals)]
+    assert kept == [(SPOT, "ENSO"), (FUTURES, "BMT"), (FUTURES, "1000PEPE"), (SPOT, "1INCH")]

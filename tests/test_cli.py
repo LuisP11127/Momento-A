@@ -193,12 +193,35 @@ def test_daily_scan_order_comes_from_the_filter_file(tmp_path, monkeypatch):
     assert main(["--escaneo-diario", str(path)], client=sample_client()) == 1
 
 
+def test_daily_scan_keeps_each_coin_once_and_only_the_first_ones(tmp_path, monkeypatch, capsys):
+    path = Path(daily_config(tmp_path, 0))
+    conf = json.loads(path.read_text(encoding="utf-8"))
+    conf.update(respaldo=None, orden="rango")
+    conf["principal"]["intervalo"] = "1d"
+    saved = {}
+    monkeypatch.setattr("momento_a.cli.record_scan", lambda client, signals, *a, **k: saved.update(s=signals) or ("d", 0, 0))
+
+    def run(**extra):
+        path.write_text(json.dumps(dict(conf, **extra)), encoding="utf-8")
+        code = main(["--escaneo-diario", str(path), "--seguimiento", str(tmp_path)], client=sample_client())
+        return code, [(s.instrument.market, s.instrument.symbol) for s in saved["s"]] if code == 0 else None
+
+    everything = run()[1]
+    bases = {symbol for _, symbol in everything}
+    once = run(maximo_monedas=100)[1]
+    assert {symbol for _, symbol in once} == bases and len(once) == len(bases)
+    capsys.readouterr()
+    assert run(maximo_monedas=1)[1] == once[:1]
+    assert f"({len(once)} monedas distintas; se guardan 1, máximo 1, por rango)" in capsys.readouterr().out
+    assert run(maximo_monedas="cien")[0] == 1
+
+
 def test_repository_daily_scan_filters():
     """Los filtros del escaneo diario del repositorio: sin acumulación ni límite sobre la MA7, por rango."""
     from momento_a.cli import apply_config, build_parser, criteria_from_args, load_daily_config
 
-    main_conf, backup, minimum, order = load_daily_config("escaneo-diario.json")
-    assert minimum == 10 and order == "rango"
+    main_conf, backup, minimum, order, maximum = load_daily_config("escaneo-diario.json")
+    assert minimum == 10 and order == "rango" and maximum == 100
     args = build_parser().parse_args([])
     apply_config(args, main_conf)
     assert args.mercado == "ambos" and args.intervalo == "1d"

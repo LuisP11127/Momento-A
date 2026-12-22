@@ -213,7 +213,8 @@ Lima) desde los servidores de GitHub y guarda las monedas que cumplen los filtro
 
 **Filtros:** están en `escaneo-diario.json`, en la raíz del repositorio. Primero escanea con los
 **principales** y, si dan menos de `minimo_monedas` (10), vuelve a escanear con los de **respaldo** y
-guarda esos:
+guarda esos. De las que salen, guarda como máximo `maximo_monedas` (100) **monedas distintas**, las
+primeras según `orden`; si una está en spot y en futuros, guarda solo la de futuros:
 
 | Filtro | Principal | Respaldo |
 |---|---|---|
@@ -229,12 +230,14 @@ Las monedas se guardan ordenadas por **rango** (`orden`: el recorrido de la vela
 máximo, de mayor a menor). En la simulación de 2023 a 2026, esta lista llega a +50 % en 10 días un
 4,3 % de las veces (3,7 % con acumulación y máximo +10 %) y las 10 primeras por rango, un 9,5 %. El
 rango mide movimiento, no dirección: esas monedas también caen −20 % más a menudo y la ganancia por
-operación no mejora, así que sirve para reunir candidatas, no como regla de compra.
+operación no mejora, así que sirve para reunir candidatas, no como regla de compra. Con el tope de 100
+monedas distintas (medido en 2024-2026) quedan de media 47 al día, el 5,7 % llega a +50 % y se conserva el
+76 % de las que llegan (el 64 % en los días con más de 100).
 
 Para cambiarlos, edita ese archivo en GitHub (lápiz → **Commit changes**). Los nombres son los de los
 filtros de la web: `tolerancia` (margen bajo la MA7), `max_encima` (`null` = sin límite), `min_volumen`, `ma99` (exigir
 MA25 < MA99), `verde` (`false` = incluir velas rojas), `cerrada`, `acumulacion`, `acum_pct` y
-`acum_dias`. `orden` acepta los mismos valores que `--orden`. El resumen de cada ejecución dice qué filtros usó.
+`acum_dias`. `orden` acepta los mismos valores que `--orden` y `maximo_monedas` en `0` quita el tope. El resumen de cada ejecución dice qué filtros usó.
 
 **Quién lo lanza.** GitHub retrasa horas los workflows programados y a veces se salta días (entre
 el 25 de noviembre y el 7 de diciembre de 2026 arrancaron entre 2 y 21 horas tarde; el del 7 llegó
