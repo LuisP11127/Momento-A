@@ -7,12 +7,13 @@ la MA(7) y es verde, mientras la MA(7) sigue debajo de la MA(25).
 from __future__ import annotations
 
 import math
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterable, Optional, Sequence
 
-from .binance import KLINES_LIMIT, SPOT, BinanceClient, BinanceError, BinanceFatalError, Candle, Instrument
+from .binance import FUTURES, KLINES_LIMIT, SPOT, BinanceClient, BinanceError, BinanceFatalError, Candle, Instrument
 from .binance import is_tokenized_stock
 from .indicators import sma
 
@@ -63,6 +64,7 @@ class Signal:
     quote_volume_24h: Optional[float] = None
     # Velas del escaneo (para el gráfico del informe).
     candles: tuple[Candle, ...] = field(default=(), repr=False, compare=False)
+    range_pct: float = 0.0  # rango de la vela evaluada: del mínimo al máximo, en % del mínimo
 
 
 @dataclass
@@ -154,11 +156,13 @@ def evaluate(
         dist_ma99_pct=pct(last.close, ma99),
         bars_above_ma7=bars_above,
         candles=tuple(candles),
+        range_pct=pct(last.high, last.low) if last.low > 0 else 0.0,
     )
 
 
 SORT_KEYS: dict[str, Callable[[Signal], Any]] = {
     "fuerza": lambda s: -s.change_pct,  # vela más fuerte primero
+    "rango": lambda s: -s.range_pct,  # vela con más recorrido (de mínimo a máximo) primero
     "ma7": lambda s: abs(s.dist_ma7_pct),  # más pegadas a la MA(7) primero
     "cruce": lambda s: -s.gap_ma7_ma25_pct,  # MA(7) más cerca de cruzar la MA(25) primero
     "bajista": lambda s: s.dist_ma99_pct,  # más hundidas respecto a la MA(99) primero
@@ -166,6 +170,22 @@ SORT_KEYS: dict[str, Callable[[Signal], Any]] = {
     "variacion": lambda s: -(s.change_24h_pct if s.change_24h_pct is not None else -math.inf),
     "simbolo": lambda s: s.instrument.symbol,
 }
+
+
+def coin_name(instrument: Instrument) -> str:
+    """La moneda sin el multiplicador de algunos contratos: 1000PEPE (futuros) y PEPE (spot) son la misma."""
+    return re.sub(r"^(1000000|10000|1000|1M)(?=[A-Z])", "", instrument.base)
+
+
+def one_per_coin(signals: Iterable[Signal]) -> list[Signal]:
+    """Una señal por moneda, en el mismo orden: si está en spot y en futuros, se queda la de futuros."""
+    signals = list(signals)
+    best: dict[str, Signal] = {}
+    for s in signals:
+        name = coin_name(s.instrument)
+        if name not in best or (s.instrument.market == FUTURES and best[name].instrument.market != FUTURES):
+            best[name] = s
+    return [s for s in signals if best[coin_name(s.instrument)] is s]
 
 
 def _float(value) -> Optional[float]:
