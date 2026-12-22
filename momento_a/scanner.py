@@ -63,6 +63,7 @@ class Signal:
     quote_volume_24h: Optional[float] = None
     # Velas del escaneo (para el gráfico del informe).
     candles: tuple[Candle, ...] = field(default=(), repr=False, compare=False)
+    range_pct: float = 0.0  # rango de la vela evaluada: del mínimo al máximo, en % del mínimo
 
 
 @dataclass
@@ -154,11 +155,13 @@ def evaluate(
         dist_ma99_pct=pct(last.close, ma99),
         bars_above_ma7=bars_above,
         candles=tuple(candles),
+        range_pct=pct(last.high, last.low) if last.low > 0 else 0.0,
     )
 
 
 SORT_KEYS: dict[str, Callable[[Signal], Any]] = {
     "fuerza": lambda s: -s.change_pct,  # vela más fuerte primero
+    "rango": lambda s: -s.range_pct,  # vela con más recorrido (de mínimo a máximo) primero
     "ma7": lambda s: abs(s.dist_ma7_pct),  # más pegadas a la MA(7) primero
     "cruce": lambda s: -s.gap_ma7_ma25_pct,  # MA(7) más cerca de cruzar la MA(25) primero
     "bajista": lambda s: s.dist_ma99_pct,  # más hundidas respecto a la MA(99) primero

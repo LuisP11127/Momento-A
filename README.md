@@ -218,17 +218,23 @@ guarda esos:
 | Filtro | Principal | Respaldo |
 |---|---|---|
 | Margen bajo la MA7 | 0 % | 0 % |
-| Máximo sobre la MA7 | 10 % | 10 % |
+| Máximo sobre la MA7 | sin límite | sin límite |
 | Volumen mínimo | 0 | 0 |
 | Exigir MA25 < MA99 | sí | no |
 | Incluir velas rojas | sí | no |
 | Vela cerrada | no | no |
-| Acumulación | velas entre ±5 % durante al menos 7 días | desactivada |
+| Acumulación | desactivada | desactivada |
+
+Las monedas se guardan ordenadas por **rango** (`orden`: el recorrido de la vela del día, de mínimo a
+máximo, de mayor a menor). En la simulación de 2023 a 2026, esta lista llega a +50 % en 10 días un
+4,3 % de las veces (3,7 % con acumulación y máximo +10 %) y las 10 primeras por rango, un 9,5 %. El
+rango mide movimiento, no dirección: esas monedas también caen −20 % más a menudo y la ganancia por
+operación no mejora, así que sirve para reunir candidatas, no como regla de compra.
 
 Para cambiarlos, edita ese archivo en GitHub (lápiz → **Commit changes**). Los nombres son los de los
-filtros de la web: `tolerancia` (margen bajo la MA7), `max_encima`, `min_volumen`, `ma99` (exigir
+filtros de la web: `tolerancia` (margen bajo la MA7), `max_encima` (`null` = sin límite), `min_volumen`, `ma99` (exigir
 MA25 < MA99), `verde` (`false` = incluir velas rojas), `cerrada`, `acumulacion`, `acum_pct` y
-`acum_dias`. El resumen de cada ejecución dice qué filtros usó.
+`acum_dias`. `orden` acepta los mismos valores que `--orden`. El resumen de cada ejecución dice qué filtros usó.
 
 **Quién lo lanza.** GitHub retrasa horas los workflows programados y a veces se salta días (entre
 el 25 de noviembre y el 7 de diciembre de 2026 arrancaron entre 2 y 21 horas tarde; el del 7 llegó
@@ -322,12 +328,12 @@ Velas 1D · vela en curso · 2026-10-01 18:40 UTC · 1017 pares (SPOT 492, FUT 5
 Criterios: MA7 < MA25 < MA99 · precio ≥ MA7 −2% · vela verde
 Coincidencias: 4
 
-MERCADO  PAR             PRECIO  VELA %  vs MA7 %  MA7/MA25 %  vs MA99 %  VELAS≥MA7  VOL 24H (USDT)
--------  ------------  --------  ------  --------  ----------  ---------  ---------  --------------
-FUT      1000PEPEUSDT  0.008800   +7.32     +3.53       -8.88     -32.34          1          840.0M
-SPOT     SOLUSDT       136.0000   +3.66     +0.51       -9.22     -34.64          1          312.0M
-FUT      SOLUSDT       136.0000   +3.66     +0.51       -9.22     -34.64          1            2.1B
-SPOT     ARBUSDT         0.4180   +1.95     -0.91       -9.38     -35.71          0           45.0M
+MERCADO  PAR             PRECIO  VELA %  RANGO %  vs MA7 %  MA7/MA25 %  vs MA99 %  VELAS≥MA7  VOL 24H (USDT)
+-------  ------------  --------  ------  -------  --------  ----------  ---------  ---------  --------------
+FUT      1000PEPEUSDT  0.008800   +7.32     9.10     +3.53       -8.88     -32.34          1          840.0M
+SPOT     SOLUSDT       136.0000   +3.66     5.42     +0.51       -9.22     -34.64          1          312.0M
+FUT      SOLUSDT       136.0000   +3.66     5.38     +0.51       -9.22     -34.64          1            2.1B
+SPOT     ARBUSDT         0.4180   +1.95     4.87     -0.91       -9.38     -35.71          0           45.0M
 ```
 
 (Los números del ejemplo son ilustrativos.)
@@ -335,6 +341,7 @@ SPOT     ARBUSDT         0.4180   +1.95     -0.91       -9.38     -35.71        
 | Columna | Significado |
 |---|---|
 | VELA % | Variación de la vela evaluada (precio actual frente a la apertura). Es la "fuerza". |
+| RANGO % | Recorrido de la vela evaluada, del mínimo al máximo. |
 | vs MA7 % | Distancia del precio a la MA(7). Negativo = todavía debajo, positivo = ya encima. |
 | MA7/MA25 % | Distancia de la MA(7) a la MA(25). Siempre negativa; cuanto más cerca de 0, más cerca del cruce alcista. |
 | vs MA99 % | Distancia del precio a la MA(99). Cuanto más negativa, más bajista es la tendencia. |
@@ -363,7 +370,8 @@ python -m momento_a --html informe.html --json informe.json
 python -m momento_a --help
 ```
 
-Órdenes disponibles (`--orden`): `fuerza` (por defecto, la vela más fuerte primero), `cruce`
+Órdenes disponibles (`--orden`): `fuerza` (por defecto, la vela más fuerte primero), `rango` (la vela
+con más recorrido, de mínimo a máximo; el informe HTML la abre por fuerza), `cruce`
 (MA(7) más cerca de la MA(25)), `ma7` (las más pegadas a la MA(7)), `bajista` (las más
 alejadas por debajo de la MA(99)), `volumen` y `variacion` (de las últimas 24 h) y `simbolo`.
 

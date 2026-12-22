@@ -1,15 +1,16 @@
 {
  "minimo_monedas": 10,
+ "orden": "rango",
  "principal": {
   "mercado": "ambos",
   "intervalo": "1d",
   "tolerancia": 0,
-  "max_encima": 10,
+  "max_encima": null,
   "min_volumen": 0,
   "ma99": true,
   "verde": false,
   "cerrada": false,
-  "acumulacion": true,
+  "acumulacion": false,
   "acum_pct": 5,
   "acum_dias": 7
  },
@@ -17,7 +18,7 @@
   "mercado": "ambos",
   "intervalo": "1d",
   "tolerancia": 0,
-  "max_encima": 10,
+  "max_encima": null,
   "min_volumen": 0,
   "ma99": false,
   "verde": true,

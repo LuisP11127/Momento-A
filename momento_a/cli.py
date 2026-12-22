@@ -52,7 +52,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--volumen-min", type=float, default=0.0, metavar="N",
                    help="volumen mínimo en las últimas 24 h, en la moneda de cotización")
     p.add_argument("--orden", choices=SORT_KEYS, default="fuerza",
-                   help="fuerza: vela más fuerte · ma7: más pegadas a la MA7 · cruce: MA7 más "
+                   help="fuerza: vela más fuerte · rango: vela con más recorrido, de mínimo a máximo · ma7: más pegadas a la MA7 · cruce: MA7 más "
                         "cerca de la MA25 · bajista: más lejos de la MA99 · volumen y variacion: "
                         "de las últimas 24 h · simbolo")
     p.add_argument("--top", type=int, default=0, metavar="N", help="mostrar solo los N primeros")
@@ -121,7 +121,7 @@ def describe(criteria: Criteria) -> str:
 
 
 def table_headers(quote: str) -> list[str]:
-    return ["MERCADO", "PAR", "PRECIO", "VELA %", "vs MA7 %", "MA7/MA25 %",
+    return ["MERCADO", "PAR", "PRECIO", "VELA %", "RANGO %", "vs MA7 %", "MA7/MA25 %",
             "vs MA99 %", "VELAS≥MA7", f"VOL 24H ({quote})"]
 
 
@@ -131,6 +131,7 @@ def table_row(s: Signal) -> list[str]:
         s.instrument.symbol,
         fmt_price(s.price),
         f"{s.change_pct:+.2f}",
+        f"{s.range_pct:.2f}",
         f"{s.dist_ma7_pct:+.2f}",
         f"{s.gap_ma7_ma25_pct:+.2f}",
         f"{s.dist_ma99_pct:+.2f}",
@@ -166,7 +167,7 @@ def render_markdown(signals: Sequence[Signal], quote: str, summary: Sequence[str
 
 
 RECORD_FIELDS = (
-    "mercado", "par", "base", "cotizacion", "apertura_vela_utc", "precio", "vela_pct", "ma7", "ma25",
+    "mercado", "par", "base", "cotizacion", "apertura_vela_utc", "precio", "vela_pct", "rango_pct", "ma7", "ma25",
     "ma99", "vs_ma7_pct", "ma7_vs_ma25_pct", "vs_ma99_pct", "velas_sobre_ma7", "var_24h_pct",
     "volumen_24h", "url",
 )
@@ -181,6 +182,7 @@ def signal_record(s: Signal) -> dict:
         "apertura_vela_utc": fmt_time(s.candle_open_time),
         "precio": s.price,
         "vela_pct": round(s.change_pct, 4),
+        "rango_pct": round(s.range_pct, 4),
         "ma7": s.ma7,
         "ma25": s.ma25,
         "ma99": s.ma99,
@@ -239,13 +241,16 @@ def apply_config(args: argparse.Namespace, conf: dict) -> None:
     args.acum_dias = int(days) if days else 5
 
 
-def load_daily_config(path: str) -> tuple[dict, Optional[dict], int]:
-    """Filtros del escaneo diario: (principal, respaldo o None, mínimo de monedas para no usar el respaldo)."""
+def load_daily_config(path: str) -> tuple[dict, Optional[dict], int, str]:
+    """Filtros del escaneo diario: (principal, respaldo o None, mínimo de monedas para no usar el respaldo, orden)."""
     conf = json.loads(Path(path).read_text(encoding="utf-8"))
     minimum = conf.get("minimo_monedas", 0)
     if not isinstance(minimum, int) or isinstance(minimum, bool) or minimum < 0:
         raise ValueError("minimo_monedas tiene que ser un número entero")
-    return conf["principal"], conf.get("respaldo"), minimum
+    order = conf.get("orden", "fuerza")
+    if order not in SORT_KEYS:
+        raise ValueError(f"orden tiene que ser uno de: {', '.join(SORT_KEYS)}")
+    return conf["principal"], conf.get("respaldo"), minimum, order
 
 
 def criteria_from_args(args: argparse.Namespace) -> Criteria:
@@ -267,7 +272,7 @@ def main(argv: Optional[Sequence[str]] = None, client: Optional[BinanceClient] =
     backup, minimum, origin = None, 0, ""
     if args.escaneo_diario:
         try:
-            main_conf, backup, minimum = load_daily_config(args.escaneo_diario)
+            main_conf, backup, minimum, args.orden = load_daily_config(args.escaneo_diario)
             apply_config(args, main_conf)
         except (OSError, ValueError, KeyError, AttributeError) as exc:
             print(f"Error: no se pueden leer los filtros del escaneo diario ({args.escaneo_diario}: {exc})", file=sys.stderr)

@@ -1,5 +1,6 @@
 import csv
 import json
+from pathlib import Path
 
 from helpers import downtrend, make_candles
 from momento_a.binance import FUTURES, SPOT, BinanceFatalError, Instrument
@@ -170,17 +171,39 @@ def test_daily_scan_with_a_broken_filter_file_stops(tmp_path, capsys):
     assert "no se pueden leer los filtros del escaneo diario" in capsys.readouterr().err
 
 
+def test_daily_scan_order_comes_from_the_filter_file(tmp_path, monkeypatch):
+    path = Path(daily_config(tmp_path, 0))
+    conf = json.loads(path.read_text(encoding="utf-8"))
+    conf["respaldo"] = None
+    conf["principal"]["intervalo"] = "1d"
+    saved = {}
+    monkeypatch.setattr("momento_a.cli.record_scan", lambda client, signals, *a, **k: saved.update(s=signals) or ("d", 0, 0))
+
+    def ranges(order):
+        path.write_text(json.dumps(dict(conf, **order)), encoding="utf-8")
+        assert main(["--escaneo-diario", str(path), "--seguimiento", str(tmp_path)], client=sample_client()) == 0
+        return [s.range_pct for s in saved["s"]]
+
+    by_range = ranges({"orden": "rango"})
+    assert by_range and by_range == sorted(by_range, reverse=True)
+    ranges({})  # sin «orden» sigue siendo la fuerza de la vela
+    changes = [s.change_pct for s in saved["s"]]
+    assert changes == sorted(changes, reverse=True)
+    path.write_text(json.dumps(dict(conf, orden="suerte")), encoding="utf-8")
+    assert main(["--escaneo-diario", str(path)], client=sample_client()) == 1
+
+
 def test_repository_daily_scan_filters():
-    """Los filtros del escaneo diario del repositorio, los que pidió el usuario el 8 de diciembre de 2026."""
+    """Los filtros del escaneo diario del repositorio: sin acumulación ni límite sobre la MA7, por rango."""
     from momento_a.cli import apply_config, build_parser, criteria_from_args, load_daily_config
 
-    main_conf, backup, minimum = load_daily_config("escaneo-diario.json")
-    assert minimum == 10
+    main_conf, backup, minimum, order = load_daily_config("escaneo-diario.json")
+    assert minimum == 10 and order == "rango"
     args = build_parser().parse_args([])
     apply_config(args, main_conf)
     assert args.mercado == "ambos" and args.intervalo == "1d"
-    assert criteria_from_args(args) == Criteria(tolerance_pct=0, max_above_pct=10, require_ma99=True, require_green=False,
-                                                accumulation_pct=5, accumulation_candles=7)
+    assert criteria_from_args(args) == Criteria(tolerance_pct=0, max_above_pct=None, require_ma99=True, require_green=False,
+                                                accumulation_candles=7)  # sin acumulación (accumulation_pct None)
     apply_config(args, backup)
-    assert criteria_from_args(args) == Criteria(tolerance_pct=0, max_above_pct=10, require_ma99=False, require_green=True,
+    assert criteria_from_args(args) == Criteria(tolerance_pct=0, max_above_pct=None, require_ma99=False, require_green=True,
                                                 accumulation_candles=7)  # sin acumulación (accumulation_pct None)
